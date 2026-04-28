@@ -15,11 +15,13 @@ const ResultCard: React.FC<ResultCardProps> = ({ summary }) => {
     pending: 'bg-warning text-background',
   };
 
-  const path = {
+  const path = ({
     'DIFFERENCE-IN-DIFFERENCES': '/did',
     'CAUSAL IMPACT': '/causal-impact',
     'SYNTHETIC CONTROL': '/synthetic-control',
-  }[summary.method.toUpperCase()] || '/';
+    'DID': '/did',
+    'CAUSALIMPACT (FIRST-DIFF OLS)': '/causal-impact',
+  } as Record<string, string>)[summary.method.toUpperCase()] || '/';
 
   return (
     <Card className="bg-surface border-border p-5 rounded-none flex flex-col gap-4 flex-1">

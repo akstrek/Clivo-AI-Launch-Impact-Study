@@ -3,16 +3,68 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Button } from '@/components/ui/button';
 
-const FilterSidebar = () => {
+export interface CorpusFilters {
+  launch_event: string | null;
+  signal_source: string | null;
+  time_window: string | null;
+  sentiment: string | null;
+}
+
+const LAUNCH_EVENTS = [
+  { label: 'GPT-5',        value: 'gpt-5' },
+  { label: 'Claude Opus 4',value: 'claude-opus-4' },
+  { label: 'Gemini 3 Pro', value: 'gemini-3-pro' },
+];
+
+const SIGNAL_SOURCES = [
+  { label: 'GitHub',        value: 'github' },
+  { label: 'Google Trends', value: 'trends' },
+  { label: 'Hacker News',   value: 'hn' },
+  { label: 'Web Coverage',  value: 'web' },
+];
+
+const TIME_WINDOWS = [
+  { id: 'pre',    label: 'Pre-launch (4w)',   value: 'pre_launch' },
+  { id: 'post4',  label: 'Post-launch (4w)',  value: 'post_launch_4w' },
+  { id: 'post12', label: 'Post-launch (12w)', value: 'post_launch_12w' },
+  { id: 'all',    label: 'All',               value: null },
+];
+
+interface Props {
+  filters: CorpusFilters;
+  onFiltersChange: (f: CorpusFilters) => void;
+  onApply: () => void;
+}
+
+const FilterSidebar = ({ filters, onFiltersChange, onApply }: Props) => {
+  const setLaunch = (value: string, checked: boolean) => {
+    onFiltersChange({ ...filters, launch_event: checked ? value : null });
+  };
+
+  const setSource = (value: string, checked: boolean) => {
+    onFiltersChange({ ...filters, signal_source: checked ? value : null });
+  };
+
+  const setTimeWindow = (value: string | null) => {
+    onFiltersChange({ ...filters, time_window: value });
+  };
+
+  const currentTimeId = TIME_WINDOWS.find(t => t.value === filters.time_window)?.id ?? 'all';
+
   return (
     <div className="w-[280px] bg-surface border-r border-border h-full overflow-y-auto sticky top-14 flex flex-col p-6 gap-8">
       <div>
         <h3 className="text-card-label mb-4">Launch Event</h3>
         <div className="space-y-3">
-          {['GPT-5', 'Claude Opus 4', 'Gemini 3 Pro', 'All'].map((v) => (
-            <div key={v} className="flex items-center space-x-2">
-              <Checkbox id={`event-${v}`} className="border-muted bg-surface-2 data-[state=checked]:bg-accent data-[state=checked]:text-background" />
-              <Label htmlFor={`event-${v}`} className="text-[12px] font-sans text-foreground cursor-pointer">{v}</Label>
+          {LAUNCH_EVENTS.map((v) => (
+            <div key={v.value} className="flex items-center space-x-2">
+              <Checkbox
+                id={`event-${v.value}`}
+                checked={filters.launch_event === v.value}
+                onCheckedChange={(c) => setLaunch(v.value, !!c)}
+                className="border-muted bg-surface-2 data-[state=checked]:bg-accent data-[state=checked]:text-background"
+              />
+              <Label htmlFor={`event-${v.value}`} className="text-[12px] font-sans text-foreground cursor-pointer">{v.label}</Label>
             </div>
           ))}
         </div>
@@ -21,10 +73,15 @@ const FilterSidebar = () => {
       <div>
         <h3 className="text-card-label mb-4">Signal Source</h3>
         <div className="space-y-3">
-          {['GitHub', 'Google Trends', 'Hacker News', 'Web Coverage'].map((v) => (
-            <div key={v} className="flex items-center space-x-2">
-              <Checkbox id={`source-${v}`} className="border-muted bg-surface-2 data-[state=checked]:bg-accent data-[state=checked]:text-background" />
-              <Label htmlFor={`source-${v}`} className="text-[12px] font-sans text-foreground cursor-pointer">{v}</Label>
+          {SIGNAL_SOURCES.map((v) => (
+            <div key={v.value} className="flex items-center space-x-2">
+              <Checkbox
+                id={`source-${v.value}`}
+                checked={filters.signal_source === v.value}
+                onCheckedChange={(c) => setSource(v.value, !!c)}
+                className="border-muted bg-surface-2 data-[state=checked]:bg-accent data-[state=checked]:text-background"
+              />
+              <Label htmlFor={`source-${v.value}`} className="text-[12px] font-sans text-foreground cursor-pointer">{v.label}</Label>
             </div>
           ))}
         </div>
@@ -32,14 +89,15 @@ const FilterSidebar = () => {
 
       <div>
         <h3 className="text-card-label mb-4">Time Window</h3>
-        <RadioGroup defaultValue="all" className="space-y-3">
-          {[
-            { id: 'pre', label: 'Pre-launch (4w)' },
-            { id: 'launch', label: 'Launch week' },
-            { id: 'post4', label: 'Post-launch (4w)' },
-            { id: 'post12', label: 'Post-launch (12w)' },
-            { id: 'all', label: 'All' },
-          ].map((v) => (
+        <RadioGroup
+          value={currentTimeId}
+          onValueChange={(id) => {
+            const found = TIME_WINDOWS.find(t => t.id === id);
+            setTimeWindow(found?.value ?? null);
+          }}
+          className="space-y-3"
+        >
+          {TIME_WINDOWS.map((v) => (
             <div key={v.id} className="flex items-center space-x-2">
               <RadioGroupItem value={v.id} id={v.id} className="border-muted bg-surface-2 text-accent" />
               <Label htmlFor={v.id} className="text-[12px] font-sans text-foreground cursor-pointer">{v.label}</Label>
@@ -49,7 +107,10 @@ const FilterSidebar = () => {
       </div>
 
       <div className="mt-4">
-        <Button className="w-full bg-accent hover:bg-accent/90 text-background font-bold text-[13px] uppercase tracking-wider rounded-none h-10">
+        <Button
+          onClick={onApply}
+          className="w-full bg-accent hover:bg-accent/90 text-background font-bold text-[13px] uppercase tracking-wider rounded-none h-10"
+        >
           Apply Filters
         </Button>
       </div>

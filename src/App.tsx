@@ -1,40 +1,26 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import React, { lazy, Suspense } from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Navbar from './components/layout/Navbar';
-import Dashboard from './components/pages/Dashboard';
-import DiD from './components/pages/DiD';
-import CausalImpact from './components/pages/CausalImpact';
-import SyntheticControl from './components/pages/SyntheticControl';
-import Corpus from './components/pages/Corpus';
 
-const PageWrapper = ({ children }: { children: React.ReactNode }) => (
-  <motion.div
-    initial={{ opacity: 0 }}
-    animate={{ opacity: 1 }}
-    exit={{ opacity: 0 }}
-    transition={{ duration: 0.2 }}
-    className="min-h-screen bg-background"
-  >
-    {children}
-  </motion.div>
+const Dashboard        = lazy(() => import('./components/pages/Dashboard'));
+const DiD              = lazy(() => import('./components/pages/DiD'));
+const CausalImpact     = lazy(() => import('./components/pages/CausalImpact'));
+const SyntheticControl = lazy(() => import('./components/pages/SyntheticControl'));
+const Corpus           = lazy(() => import('./components/pages/Corpus'));
+
+const PageFallback = () => (
+  <div className="flex items-center justify-center min-h-screen bg-background">
+    <span className="text-[11px] font-mono text-muted tracking-widest">LOADING…</span>
+  </div>
 );
 
-const AnimatedRoutes = () => {
-  const location = useLocation();
-  return (
-    <AnimatePresence mode="wait">
-      <Routes location={location}>
-        <Route path="/" element={<PageWrapper><Dashboard /></PageWrapper>} />
-        <Route path="/did" element={<PageWrapper><DiD /></PageWrapper>} />
-        <Route path="/causal-impact" element={<PageWrapper><CausalImpact /></PageWrapper>} />
-        <Route path="/synthetic-control" element={<PageWrapper><SyntheticControl /></PageWrapper>} />
-        <Route path="/corpus" element={<PageWrapper><Corpus /></PageWrapper>} />
-      </Routes>
-    </AnimatePresence>
-  );
-};
-
+const wrap = (Page: React.ComponentType) => (
+  <div className="animate-page-enter min-h-screen bg-background">
+    <Suspense fallback={<PageFallback />}>
+      <Page />
+    </Suspense>
+  </div>
+);
 
 export default function App() {
   return (
@@ -42,10 +28,15 @@ export default function App() {
       <div className="flex flex-col min-h-screen overflow-x-hidden">
         <Navbar />
         <main className="flex-1 mt-14">
-          <AnimatedRoutes />
+          <Routes>
+            <Route path="/"                 element={wrap(Dashboard)} />
+            <Route path="/did"              element={wrap(DiD)} />
+            <Route path="/causal-impact"    element={wrap(CausalImpact)} />
+            <Route path="/synthetic-control" element={wrap(SyntheticControl)} />
+            <Route path="/corpus"           element={wrap(Corpus)} />
+          </Routes>
         </main>
       </div>
     </Router>
   );
 }
-

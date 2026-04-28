@@ -1,0 +1,12 @@
+requirements.txt
+Procfile
+venv/
+data/
+api/
+*.py
+.railwayignore
+lightrag_ingest.py
+github_signals.py
+hn_signals.py
+trends_signals.py
+.claude/

@@ -106,6 +106,15 @@
   }
 }
 
+/* Page transition — replaces motion/react fade */
+@keyframes page-enter {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.animate-page-enter {
+  animation: page-enter 0.2s ease-out both;
+}
+
 /* Recharts Customization */
 .recharts-cartesian-grid-horizontal line,
 .recharts-cartesian-grid-vertical line {

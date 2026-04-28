@@ -3,20 +3,22 @@ import { CorpusDocument } from '@/types';
 
 interface ResultCardProps {
   doc: CorpusDocument;
+  query?: string;
+  onEntityClick?: (entity: string) => void;
 }
 
-const ResultCard: React.FC<ResultCardProps> = ({ doc }) => {
-  const highlightTerms = (text: string) => {
-    // Mock highlight for demonstration
-    const terms = ['GPT-5', 'pricing', 'modal', 'causal'];
-    let highlighted = text;
-    terms.forEach(term => {
-      const regex = new RegExp(term, 'gi');
-      highlighted = highlighted.replace(regex, `<mark class="bg-accent text-background px-0.5 rounded-sm font-medium">${term}</mark>`);
-    });
-    return <div dangerouslySetInnerHTML={{ __html: highlighted }} />;
-  };
+function highlight(text: string, query: string): string {
+  if (!query.trim()) return text;
+  const terms = query.trim().split(/\s+/).filter(t => t.length > 2);
+  let out = text;
+  terms.forEach(term => {
+    const re = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    out = out.replace(re, m => `<mark class="bg-accent text-background px-0.5 rounded-sm font-medium">${m}</mark>`);
+  });
+  return out;
+}
 
+const ResultCard: React.FC<ResultCardProps> = ({ doc, query = '', onEntityClick }) => {
   return (
     <div className="bg-surface border border-border p-5 flex flex-col gap-4 group hover:border-border-strong transition-colors">
       <div className="flex justify-between items-center bg-surface">
@@ -31,15 +33,17 @@ const ResultCard: React.FC<ResultCardProps> = ({ doc }) => {
         </div>
       </div>
 
-      <div className="text-[13px] leading-relaxed text-foreground font-sans">
-        {highlightTerms(doc.excerpt)}
-      </div>
+      <div
+        className="text-[13px] leading-relaxed text-foreground font-sans"
+        dangerouslySetInnerHTML={{ __html: highlight(doc.excerpt, query) }}
+      />
 
       <div className="flex flex-wrap gap-2 mt-2">
         <span className="text-[10px] font-mono text-muted uppercase self-center mr-1">Connections:</span>
         {doc.connectedEntities.map((entity) => (
-          <button 
-            key={entity} 
+          <button
+            key={entity}
+            onClick={() => onEntityClick?.(entity)}
             className="px-2 py-0.5 bg-surface-2 border border-border text-[10px] font-mono text-muted-foreground hover:text-accent hover:border-accent transition-all"
           >
             {entity}

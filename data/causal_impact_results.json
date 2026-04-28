@@ -1,0 +1,97 @@
+{
+  "method": "CausalImpact_FirstDiff_OLS",
+  "treated_series": "ChatGPT",
+  "covariates": [
+    "Claude AI",
+    "Gemini AI"
+  ],
+  "launch_date": "2025-08-07",
+  "pre_start": "2023-01-01",
+  "n_pre_months": 31,
+  "n_post_months": 9,
+  "first_diff_r2": 0.0662,
+  "last_pre_level": 87.0,
+  "mean_effect": -29.59,
+  "ci_95": [
+    -40.45,
+    -18.5
+  ],
+  "significant": true,
+  "month3_effect": -14.89,
+  "durable": true,
+  "monthly": [
+    {
+      "month": "2025-08-01",
+      "actual": 91.0,
+      "counterfactual": 89.3,
+      "effect": 1.7,
+      "predicted_delta": 2.3
+    },
+    {
+      "month": "2025-09-01",
+      "actual": 97.0,
+      "counterfactual": 142.0,
+      "effect": -45.0,
+      "predicted_delta": 52.7
+    },
+    {
+      "month": "2025-10-01",
+      "actual": 100.0,
+      "counterfactual": 114.9,
+      "effect": -14.9,
+      "predicted_delta": -27.1
+    },
+    {
+      "month": "2025-11-01",
+      "actual": 97.0,
+      "counterfactual": 113.0,
+      "effect": -16.0,
+      "predicted_delta": -1.9
+    },
+    {
+      "month": "2025-12-01",
+      "actual": 84.0,
+      "counterfactual": 113.2,
+      "effect": -29.2,
+      "predicted_delta": 0.2
+    },
+    {
+      "month": "2026-01-01",
+      "actual": 86.0,
+      "counterfactual": 115.5,
+      "effect": -29.5,
+      "predicted_delta": 2.3
+    },
+    {
+      "month": "2026-02-01",
+      "actual": 85.0,
+      "counterfactual": 120.4,
+      "effect": -35.4,
+      "predicted_delta": 4.9
+    },
+    {
+      "month": "2026-03-01",
+      "actual": 88.0,
+      "counterfactual": 130.5,
+      "effect": -42.5,
+      "predicted_delta": 10.1
+    },
+    {
+      "month": "2026-04-01",
+      "actual": 82.0,
+      "counterfactual": 137.5,
+      "effect": -55.5,
+      "predicted_delta": 7.0
+    }
+  ],
+  "placebo": {
+    "series": "Claude AI",
+    "mean_effect": -0.62,
+    "ci_95": [
+      -2.05,
+      0.89
+    ],
+    "significant": false,
+    "pass": true
+  }
+}

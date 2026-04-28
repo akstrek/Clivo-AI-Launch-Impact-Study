@@ -12,7 +12,21 @@ export default defineConfig(({mode}) => {
     },
     resolve: {
       alias: {
+        '@/components/ui': path.resolve(__dirname, './components/ui'),
         '@': path.resolve(__dirname, './src'),
+      },
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules')) {
+              if (['react', 'react-dom', 'react-router-dom', 'scheduler'].some(p => id.includes(`/node_modules/${p}/`))) return 'vendor-react';
+              if (id.includes('/node_modules/motion/') || id.includes('/node_modules/framer-motion/')) return 'vendor-motion';
+              return 'vendor';
+            }
+          },
+        },
       },
     },
     server: {

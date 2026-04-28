@@ -1,0 +1,29 @@
+{
+  "method": "DiD",
+  "treatment": "anthropics/anthropic-sdk-python",
+  "control": "mistralai/client-python",
+  "launch_date": "2025-05-22",
+  "launch_week": "2025-05-19",
+  "n_pre": 19,
+  "n_post": 49,
+  "did_estimate": 14.78,
+  "did_se": 3.15,
+  "ci_95": [
+    8.61,
+    20.95
+  ],
+  "p_value": 0.0,
+  "significant": true,
+  "parallel_trends": {
+    "coef": 0.0471,
+    "p_value": 0.8894,
+    "pass": true
+  },
+  "durable_lift": {
+    "pre_mean_gap": 11.42,
+    "post_mean_gap": 26.39,
+    "week12_gap": 18.0,
+    "t_pval": 0.0002,
+    "durable": true
+  }
+}
