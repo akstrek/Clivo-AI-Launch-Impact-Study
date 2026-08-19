@@ -193,28 +193,45 @@ export default function DiD() {
         ]}
       />
 
-      <div className="p-6 border-b border-border flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-        <VerdictHeadline headline={headline} confidence={confidence} className="flex-1" />
-        <div className="flex border border-border w-fit shrink-0">
-          <button
-            type="button"
-            onClick={() => setView('story')}
-            className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider transition-colors ${
-              view === 'story' ? 'bg-accent text-background' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            Story
-          </button>
-          <button
-            type="button"
-            onClick={() => setView('stats')}
-            className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider border-l border-border transition-colors ${
-              view === 'stats' ? 'bg-accent text-background' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            Stats
-          </button>
-        </div>
+      <div className="p-6 border-b border-border">
+        <VerdictHeadline
+          headline={headline}
+          confidence={confidence}
+          action={
+            <div className="flex items-center gap-3">
+              <Select value={launchSlug} onValueChange={setLaunchSlug}>
+                <SelectTrigger className="w-40 h-8 text-[12px] bg-surface-2 border-border font-sans">
+                  <SelectValue placeholder="Launch" />
+                </SelectTrigger>
+                <SelectContent className="bg-surface-2 border-border text-foreground">
+                  {dropdownOptions.map((e) => (
+                    <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <div className="flex border border-border w-fit shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setView('story')}
+                  className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider transition-colors ${
+                    view === 'story' ? 'bg-accent text-background' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Story
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setView('stats')}
+                  className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider border-l border-border transition-colors ${
+                    view === 'stats' ? 'bg-accent text-background' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Stats
+                </button>
+              </div>
+            </div>
+          }
+        />
       </div>
 
       {view === 'stats' && <DiDResults data={didData} />}
@@ -232,18 +249,8 @@ export default function DiD() {
         </div>
       </div>
 
-      <div className="bg-surface p-4 border-t border-border flex items-center gap-4">
-        <RobustnessVerdict state={bannerState} message={bannerMessage} size="lg" className="flex-1" />
-        <Select value={launchSlug} onValueChange={setLaunchSlug}>
-          <SelectTrigger className="w-40 h-8 text-[12px] bg-surface-2 border-border font-sans">
-            <SelectValue placeholder="Launch" />
-          </SelectTrigger>
-          <SelectContent className="bg-surface-2 border-border text-foreground">
-            {dropdownOptions.map((e) => (
-              <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="bg-surface p-4 border-t border-border">
+        <RobustnessVerdict state={bannerState} message={bannerMessage} size="lg" />
       </div>
       </FetchStatus>
     </div>

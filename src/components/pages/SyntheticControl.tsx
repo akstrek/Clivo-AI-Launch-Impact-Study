@@ -133,28 +133,45 @@ export default function SyntheticControl() {
         ]}
       />
 
-      <div className="p-6 border-b border-border flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-        <VerdictHeadline headline={headline} confidence={confidence} className="flex-1" />
-        <div className="flex border border-border w-fit shrink-0">
-          <button
-            type="button"
-            onClick={() => setView('story')}
-            className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider transition-colors ${
-              view === 'story' ? 'bg-accent text-background' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            Story
-          </button>
-          <button
-            type="button"
-            onClick={() => setView('stats')}
-            className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider border-l border-border transition-colors ${
-              view === 'stats' ? 'bg-accent text-background' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            Stats
-          </button>
-        </div>
+      <div className="p-6 border-b border-border">
+        <VerdictHeadline
+          headline={headline}
+          confidence={confidence}
+          action={
+            <div className="flex items-center gap-3">
+              <Select value={launchSlug} onValueChange={setLaunchSlug}>
+                <SelectTrigger className="w-40 h-8 text-[12px] bg-surface-2 border-border font-sans">
+                  <SelectValue placeholder="Launch" />
+                </SelectTrigger>
+                <SelectContent className="bg-surface-2 border-border text-foreground">
+                  {dropdownOptions.map((e) => (
+                    <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <div className="flex border border-border w-fit shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setView('story')}
+                  className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider transition-colors ${
+                    view === 'story' ? 'bg-accent text-background' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Story
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setView('stats')}
+                  className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider border-l border-border transition-colors ${
+                    view === 'stats' ? 'bg-accent text-background' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Stats
+                </button>
+              </div>
+            </div>
+          }
+        />
       </div>
 
       <div className="flex flex-col xl:flex-row flex-1">
@@ -204,19 +221,7 @@ export default function SyntheticControl() {
             <span className="text-card-label text-muted-foreground block mb-2">VALIDITY CHECK</span>
             {scData ? (
               <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <RobustnessVerdict state={verdictState} message={verdictMessage} size="lg" className="flex-1" />
-                  <Select value={launchSlug} onValueChange={setLaunchSlug}>
-                    <SelectTrigger className="w-40 h-8 text-[12px] bg-surface-2 border-border font-sans">
-                      <SelectValue placeholder="Launch" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-surface-2 border-border text-foreground">
-                      {dropdownOptions.map((e) => (
-                        <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <RobustnessVerdict state={verdictState} message={verdictMessage} size="lg" />
                 {view === 'stats' && (
                   <div className="space-y-2 pt-1">
                     <p className="text-[11px] leading-relaxed text-foreground">

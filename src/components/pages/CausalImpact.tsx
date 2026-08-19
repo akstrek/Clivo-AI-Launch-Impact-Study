@@ -206,11 +206,24 @@ export default function CausalImpact() {
         </button>
       </div>
 
-      {view === 'story' && (
-        <div className="p-6 border-b border-border bg-surface">
-          <VerdictHeadline headline={headline} confidence={confidence} />
-        </div>
-      )}
+      <div className="p-6 border-b border-border bg-surface">
+        <VerdictHeadline
+          headline={headline}
+          confidence={confidence}
+          action={
+            <Select value={launchSlug} onValueChange={setLaunchSlug}>
+              <SelectTrigger className="w-40 h-8 text-[12px] bg-surface-2 border-border font-sans">
+                <SelectValue placeholder="Launch" />
+              </SelectTrigger>
+              <SelectContent className="bg-surface-2 border-border text-foreground">
+                {dropdownOptions.map((e) => (
+                  <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          }
+        />
+      </div>
 
       <div className="flex flex-col lg:flex-row flex-1">
         <div className={`flex-1 min-w-[600px] ${view === 'stats' ? 'border-r border-border' : ''}`}>
@@ -332,18 +345,8 @@ export default function CausalImpact() {
         )}
       </div>
 
-      <div className="bg-surface p-4 border-t border-border flex items-center gap-4">
-        <RobustnessVerdict state={bannerState} message={bannerMessage} className="flex-1" />
-        <Select value={launchSlug} onValueChange={setLaunchSlug}>
-          <SelectTrigger className="w-40 h-8 text-[12px] bg-surface-2 border-border font-sans">
-            <SelectValue placeholder="Launch" />
-          </SelectTrigger>
-          <SelectContent className="bg-surface-2 border-border text-foreground">
-            {dropdownOptions.map((e) => (
-              <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="bg-surface p-4 border-t border-border">
+        <RobustnessVerdict state={bannerState} message={bannerMessage} />
       </div>
       </FetchStatus>
     </div>
