@@ -2,6 +2,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Button } from '@/components/ui/button';
+import { FacetCounts } from '@/types';
 
 export interface CorpusFilters {
   launch_event: string | null;
@@ -10,13 +11,15 @@ export interface CorpusFilters {
   sentiment: string | null;
 }
 
-const LAUNCH_EVENTS = [
+// Exported so other corpus components (e.g. the overview panel's taxonomy
+// legend) share this exact label/value mapping instead of re-declaring it.
+export const LAUNCH_EVENTS = [
   { label: 'GPT-5',        value: 'gpt-5' },
   { label: 'Claude Opus 4',value: 'claude-opus-4' },
   { label: 'Gemini 3 Pro', value: 'gemini-3-pro' },
 ];
 
-const SIGNAL_SOURCES = [
+export const SIGNAL_SOURCES = [
   { label: 'GitHub',        value: 'github' },
   { label: 'Google Trends', value: 'trends' },
   { label: 'Hacker News',   value: 'hn' },
@@ -34,9 +37,14 @@ interface Props {
   filters: CorpusFilters;
   onFiltersChange: (f: CorpusFilters) => void;
   onApply: () => void;
+  /** Corpus-wide counts from the last search response (undefined before the
+   * first search). When present, renders "(N)" next to each checkbox and
+   * dims options with a zero count — a cheap way to show the 14-doc corpus's
+   * shape without a dedicated endpoint. */
+  facetCounts?: FacetCounts;
 }
 
-const FilterSidebar = ({ filters, onFiltersChange, onApply }: Props) => {
+const FilterSidebar = ({ filters, onFiltersChange, onApply, facetCounts }: Props) => {
   const setLaunch = (value: string, checked: boolean) => {
     onFiltersChange({ ...filters, launch_event: checked ? value : null });
   };
@@ -56,34 +64,54 @@ const FilterSidebar = ({ filters, onFiltersChange, onApply }: Props) => {
       <div>
         <h3 className="text-card-label mb-4">Launch Event</h3>
         <div className="space-y-3">
-          {LAUNCH_EVENTS.map((v) => (
-            <div key={v.value} className="flex items-center space-x-2">
-              <Checkbox
-                id={`event-${v.value}`}
-                checked={filters.launch_event === v.value}
-                onCheckedChange={(c) => setLaunch(v.value, !!c)}
-                className="border-muted bg-surface-2 data-[state=checked]:bg-accent data-[state=checked]:text-background"
-              />
-              <Label htmlFor={`event-${v.value}`} className="text-[12px] font-sans text-foreground cursor-pointer">{v.label}</Label>
-            </div>
-          ))}
+          {LAUNCH_EVENTS.map((v) => {
+            const count = facetCounts?.launch_event?.[v.value] ?? 0;
+            const isZero = !!facetCounts && count === 0;
+            return (
+              <div key={v.value} className="flex items-center space-x-2">
+                <Checkbox
+                  id={`event-${v.value}`}
+                  checked={filters.launch_event === v.value}
+                  onCheckedChange={(c) => setLaunch(v.value, !!c)}
+                  className="border-muted bg-surface-2 data-[state=checked]:bg-accent data-[state=checked]:text-background"
+                />
+                <Label
+                  htmlFor={`event-${v.value}`}
+                  className={`text-[12px] font-sans cursor-pointer ${isZero ? 'text-muted-foreground' : 'text-foreground'}`}
+                >
+                  {v.label}
+                  {facetCounts && <span className="text-muted-2 font-mono text-[10px] ml-1">({count})</span>}
+                </Label>
+              </div>
+            );
+          })}
         </div>
       </div>
 
       <div>
         <h3 className="text-card-label mb-4">Signal Source</h3>
         <div className="space-y-3">
-          {SIGNAL_SOURCES.map((v) => (
-            <div key={v.value} className="flex items-center space-x-2">
-              <Checkbox
-                id={`source-${v.value}`}
-                checked={filters.signal_source === v.value}
-                onCheckedChange={(c) => setSource(v.value, !!c)}
-                className="border-muted bg-surface-2 data-[state=checked]:bg-accent data-[state=checked]:text-background"
-              />
-              <Label htmlFor={`source-${v.value}`} className="text-[12px] font-sans text-foreground cursor-pointer">{v.label}</Label>
-            </div>
-          ))}
+          {SIGNAL_SOURCES.map((v) => {
+            const count = facetCounts?.signal_source?.[v.value] ?? 0;
+            const isZero = !!facetCounts && count === 0;
+            return (
+              <div key={v.value} className="flex items-center space-x-2">
+                <Checkbox
+                  id={`source-${v.value}`}
+                  checked={filters.signal_source === v.value}
+                  onCheckedChange={(c) => setSource(v.value, !!c)}
+                  className="border-muted bg-surface-2 data-[state=checked]:bg-accent data-[state=checked]:text-background"
+                />
+                <Label
+                  htmlFor={`source-${v.value}`}
+                  className={`text-[12px] font-sans cursor-pointer ${isZero ? 'text-muted-foreground' : 'text-foreground'}`}
+                >
+                  {v.label}
+                  {facetCounts && <span className="text-muted-2 font-mono text-[10px] ml-1">({count})</span>}
+                </Label>
+              </div>
+            );
+          })}
         </div>
       </div>
 

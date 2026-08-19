@@ -42,7 +42,7 @@ const HeroMetricCard: React.FC<HeroMetricCardProps> = ({ metric, isLast }) => {
           <span className="text-[11px] font-mono text-foreground">
             95% CI: <span className="text-muted-foreground">{metric.ci}</span>
           </span>
-          <span className="text-[10px] font-mono text-muted uppercase mt-0.5">
+          <span className="text-[10px] font-mono text-muted-foreground uppercase mt-0.5">
             P-VALUE: {metric.pValue}
           </span>
         </div>

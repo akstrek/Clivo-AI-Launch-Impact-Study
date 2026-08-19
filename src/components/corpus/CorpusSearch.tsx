@@ -23,7 +23,7 @@ const CorpusSearch = ({ value, onChange, onSearch }: Props) => {
         onChange={e => onChange(e.target.value)}
         onKeyDown={handleKey}
         placeholder="Search corpus (e.g. 'GPT-5 pricing reaction', 'GitHub sentiment delay')..."
-        className="pl-12 pr-4 h-14 bg-surface border-border focus-visible:ring-1 focus-visible:ring-accent focus-visible:border-accent text-[15px] font-sans placeholder:text-muted/50 rounded-none border-b-2"
+        className="pl-12 pr-4 h-14 bg-surface border-border focus-visible:ring-1 focus-visible:ring-accent focus-visible:border-accent text-[15px] font-sans placeholder:text-muted-foreground rounded-none border-b-2"
       />
     </div>
   );

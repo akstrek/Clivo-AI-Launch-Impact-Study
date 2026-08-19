@@ -1,6 +1,7 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import HeroMetricCard from '@/components/cards/HeroMetricCard';
 import ResultCard from '@/components/cards/ResultCard';
+import { FetchStatus, FetchState } from '@/components/layout/FetchStatus';
 import { HeroMetric, AnalysisSummary } from '@/types';
 import { fetchSummary } from '@/lib/api';
 
@@ -8,7 +9,7 @@ const SignalExplorer = lazy(() => import('@/components/charts/SignalExplorer'));
 
 const ChartFallback = () => (
   <div className="bg-surface border border-border w-full h-[450px] flex items-center justify-center">
-    <span className="text-[11px] font-mono text-muted tracking-widest">LOADING CHART…</span>
+    <span className="text-[11px] font-mono text-muted-foreground tracking-widest">LOADING CHART…</span>
   </div>
 );
 
@@ -26,7 +27,7 @@ const METHOD_LABEL: Record<string, string> = {
 
 function fmtLift(lift: number, metric: string): string {
   const sign = lift > 0 ? '+' : '';
-  if (metric.includes('stars')) return `${sign}${lift.toFixed(1)} stars/wk`;
+  if (metric.includes('forks')) return `${sign}${lift.toFixed(1)} forks/wk`;
   if (metric.includes('index')) return `${sign}${lift.toFixed(1)} pts`;
   if (metric.includes('posts')) return `${sign}${lift.toFixed(1)} posts/wk`;
   return `${sign}${lift.toFixed(2)}`;
@@ -37,22 +38,15 @@ function fmtCI(ci: number[] | null): string {
   return `[${ci[0].toFixed(1)}, ${ci[1].toFixed(1)}]`;
 }
 
-const LOADING_METRICS: HeroMetric[] = [
-  { id: '1', label: 'LOADING…', productName: '—', effectSize: '—', ci: '—', pValue: 0 },
-  { id: '2', label: 'LOADING…', productName: '—', effectSize: '—', ci: '—', pValue: 0 },
-  { id: '3', label: 'LOADING…', productName: '—', effectSize: '—', ci: '—', pValue: 0 },
-  { id: '4', label: 'LOADING…', productName: '—', effectSize: '—', ci: '—', pValue: 0 },
-];
-
 export default function Dashboard() {
   const [summaryData, setSummaryData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [state, setState] = useState<FetchState>('loading');
+  const [error, setError] = useState<string>();
 
   useEffect(() => {
     fetchSummary()
-      .then(setSummaryData)
-      .catch(console.error)
-      .finally(() => setLoading(false));
+      .then((d) => { setSummaryData(d); setState('ready'); })
+      .catch((e) => { setError(String(e?.message ?? e)); setState('error'); });
   }, []);
 
   const heroMetrics: HeroMetric[] = summaryData
@@ -74,7 +68,7 @@ export default function Dashboard() {
           pValue: 0,
         },
       ]
-    : LOADING_METRICS;
+    : [];
 
   const summaries: AnalysisSummary[] = summaryData
     ? summaryData.launches.map((l: any) => ({
@@ -83,32 +77,33 @@ export default function Dashboard() {
         effectEstimate: fmtLift(l.lift, l.metric),
         ci: fmtCI(l.ci_95),
         pValue: l.p_value ?? 0,
-        sampleSize: 0,
       }))
     : [];
 
   return (
     <div className="flex flex-col min-h-screen">
-      {/* Top Section: Hero Metrics */}
-      <div className="flex border-b border-border">
-        {heroMetrics.map((metric, idx) => (
-          <HeroMetricCard key={metric.id} metric={metric} isLast={idx === heroMetrics.length - 1} />
-        ))}
-      </div>
+      <FetchStatus state={state} error={error} minHeight="min-h-screen">
+        {/* Top Section: Hero Metrics */}
+        <div className="flex border-b border-border">
+          {heroMetrics.map((metric, idx) => (
+            <HeroMetricCard key={metric.id} metric={metric} isLast={idx === heroMetrics.length - 1} />
+          ))}
+        </div>
 
-      {/* Middle Section: Signal Explorer */}
-      <div className="p-6">
-        <Suspense fallback={<ChartFallback />}>
-          <SignalExplorer />
-        </Suspense>
-      </div>
+        {/* Middle Section: Signal Explorer */}
+        <div className="p-6">
+          <Suspense fallback={<ChartFallback />}>
+            <SignalExplorer />
+          </Suspense>
+        </div>
 
-      {/* Bottom Section: Result Summaries */}
-      <div className="flex border-t border-border mt-auto">
-        {summaries.map((summary) => (
-          <ResultCard key={summary.method} summary={summary} />
-        ))}
-      </div>
+        {/* Bottom Section: Result Summaries */}
+        <div className="flex border-t border-border mt-auto">
+          {summaries.map((summary) => (
+            <ResultCard key={summary.method} summary={summary} />
+          ))}
+        </div>
+      </FetchStatus>
     </div>
   );
 }

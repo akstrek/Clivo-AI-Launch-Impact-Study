@@ -38,18 +38,14 @@ const ResultCard: React.FC<ResultCardProps> = ({ summary }) => {
         </div>
         <div className="grid grid-cols-2 gap-4 mt-4 font-mono text-[11px]">
           <div className="flex flex-col">
-            <span className="text-muted text-[10px] uppercase">95% Confidence</span>
+            <span className="text-muted-foreground text-[10px] uppercase">95% Confidence</span>
             <span className="text-foreground">{summary.ci}</span>
           </div>
           <div className="flex flex-col">
-            <span className="text-muted text-[10px] uppercase">P-Value</span>
+            <span className="text-muted-foreground text-[10px] uppercase">P-Value</span>
             <span className={`font-bold ${summary.status === 'significant' ? 'text-healthy' : 'text-foreground'}`}>
               {summary.pValue}
             </span>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-muted text-[10px] uppercase">Sample Size</span>
-            <span className="text-foreground">{summary.sampleSize.toLocaleString()}</span>
           </div>
         </div>
       </div>

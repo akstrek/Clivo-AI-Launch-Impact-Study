@@ -12,23 +12,17 @@ import {
 interface TrendRow { week: number; treatment: number; control: number | null; }
 
 interface Props {
-  data?: TrendRow[];
-  parallelTrendsPassed?: boolean;
+  data: TrendRow[];
+  parallelTrendsPassed: boolean;
   parallelTrendsPValue?: number;
 }
 
-const MOCK_DATA = Array.from({ length: 24 }, (_, i) => ({
-  week: i - 12,
-  treatment: 100 + i * 2 + (i > 12 ? 15 : 0) + Math.random() * 5,
-  control: 100 + i * 2 + Math.random() * 5,
-}));
-
-const ParallelTrendsChart = ({ data, parallelTrendsPassed = true, parallelTrendsPValue }: Props) => {
-  const chartData = data && data.length > 0 ? data : MOCK_DATA;
+const ParallelTrendsChart = ({ data, parallelTrendsPassed, parallelTrendsPValue }: Props) => {
+  const chartData = data;
   const passed = parallelTrendsPassed;
   const pLabel = parallelTrendsPValue !== undefined
     ? `Parallel trends test: p = ${parallelTrendsPValue.toFixed(4)} (${passed ? 'PASSED' : 'FAILED'})`
-    : 'Parallel trends test: p = 0.421 (PASSED)';
+    : 'Parallel trends test: p unavailable';
 
   return (
     <div className="w-full h-full p-4 flex flex-col gap-4">
@@ -40,7 +34,7 @@ const ParallelTrendsChart = ({ data, parallelTrendsPassed = true, parallelTrends
       </div>
 
       <div className="flex-1">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 500, height: 350 }}>
           <LineChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} />
             <XAxis

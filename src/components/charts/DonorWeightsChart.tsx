@@ -11,27 +11,17 @@ import {
 
 interface WeightRow { name: string; weight: number; }
 
-interface Props { weights?: WeightRow[]; }
-
-const MOCK_WEIGHTS: WeightRow[] = [
-  { name: 'Model A', weight: 0.42 },
-  { name: 'Predictor X', weight: 0.28 },
-  { name: 'Control 12', weight: 0.15 },
-  { name: 'Benchmark B', weight: 0.10 },
-  { name: 'Others', weight: 0.05 },
-].sort((a, b) => b.weight - a.weight);
+interface Props { weights: WeightRow[]; }
 
 const DonorWeightsChart = ({ weights }: Props) => {
-  const chartData = weights && weights.length > 0
-    ? [...weights].sort((a, b) => b.weight - a.weight)
-    : MOCK_WEIGHTS;
+  const chartData = [...weights].sort((a, b) => b.weight - a.weight);
 
   return (
     <div className="w-full h-full p-6 flex flex-col gap-4">
       <h2 className="text-card-label">Synthetic Donor Weights</h2>
 
       <div className="flex-1">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 350, height: 180 }}>
           <BarChart
             data={chartData}
             layout="vertical"

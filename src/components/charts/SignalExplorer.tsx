@@ -17,17 +17,18 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { fetchSignal } from '@/lib/api';
+import { SignalDataPoint } from '@/types';
 
 const PRODUCTS = [
   { value: 'gpt-5',        label: 'GPT-5 Launch',          signal: 'hn',      signalLabel: 'HN Mention Index', valueKey: 'post_count' },
-  { value: 'anthropic-sdk',label: 'Claude Opus 4 (SDK)',    signal: 'github',  signalLabel: 'GitHub Stars',     valueKey: 'stars_added' },
+  { value: 'anthropic-sdk',label: 'Claude Opus 4 (SDK)',    signal: 'github',  signalLabel: 'GitHub Forks',     valueKey: 'forks_added' },
   { value: 'gemini',       label: 'Gemini 3 Pro',           signal: 'hn',      signalLabel: 'HN Mention Index', valueKey: 'post_count' },
   { value: 'chatgpt',      label: 'ChatGPT (Trends)',       signal: 'trends',  signalLabel: 'Google Trends',    valueKey: 'interest' },
   { value: 'claude',       label: 'Claude (HN)',            signal: 'hn',      signalLabel: 'HN Mention Index', valueKey: 'post_count' },
   { value: 'gemini-ai',    label: 'Gemini AI (Trends)',     signal: 'trends',  signalLabel: 'Google Trends',    valueKey: 'interest' },
 ];
 
-function filterByRange(data: any[], range: string): any[] {
+function filterByRange(data: SignalDataPoint[], range: string): SignalDataPoint[] {
   if (!data.length || range === 'ALL') return data;
   const last = new Date(data[data.length - 1].date);
   const months = ({ '1M': 1, '3M': 3, '6M': 6, '1Y': 12 } as any)[range] ?? 999;
@@ -39,7 +40,7 @@ function filterByRange(data: any[], range: string): any[] {
 const SignalExplorer = () => {
   const [productKey, setProductKey] = useState('gpt-5');
   const [timeRange, setTimeRange] = useState('ALL');
-  const [series, setSeries] = useState<any[]>([]);
+  const [series, setSeries] = useState<SignalDataPoint[]>([]);
   const [launchX, setLaunchX] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -51,13 +52,13 @@ const SignalExplorer = () => {
     setLaunchX(null);
     fetchSignal(cfg.value, cfg.signal)
       .then((data: any) => {
-        const rows = data.series.map((r: any) => ({
+        const rows: SignalDataPoint[] = data.series.map((r: any) => ({
           date: r.week,
           value: r[cfg.valueKey],
           event: r.event,
         }));
         setSeries(rows);
-        const launchRow = rows.find((r: any) => r.event === 'launch_week' || r.event === 'launch_month');
+        const launchRow = rows.find((r) => r.event === 'launch_week' || r.event === 'launch_month');
         setLaunchX(launchRow?.date ?? null);
       })
       .catch(console.error)
@@ -110,11 +111,11 @@ const SignalExplorer = () => {
 
       <div className="flex-1 w-full relative">
         {loading ? (
-          <div className="flex items-center justify-center h-full text-muted text-[11px] font-mono tracking-widest">
+          <div className="flex items-center justify-center h-full text-muted-foreground text-[11px] font-mono tracking-widest">
             LOADING…
           </div>
         ) : (
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 800, height: 300 }}>
             <LineChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
               <CartesianGrid vertical={false} />
               <XAxis

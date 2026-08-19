@@ -10,27 +10,22 @@ import {
 
 interface EffectRow { week: number; lift: number; lower: number; upper: number; }
 
-interface Props { data?: EffectRow[]; }
-
-const MOCK_DATA = Array.from({ length: 12 }, (_, i) => {
-  const lift = 10 + i * 1.5;
-  return { week: i + 1, lift, lower: lift - (3 + i * 0.2), upper: lift + (3 + i * 0.2) };
-});
+interface Props { data: EffectRow[]; }
 
 const EffectChart = ({ data }: Props) => {
-  const chartData = data && data.length > 0 ? data : MOCK_DATA;
+  const chartData = data;
 
   return (
     <div className="w-full h-full p-4 flex flex-col gap-4">
       <div className="flex justify-between items-center">
         <span className="text-card-label">Post-Launch Treatment Effect</span>
-        <div className="text-[11px] font-mono text-muted">
+        <div className="text-[11px] font-mono text-muted-foreground">
           95% Confidence interval shown
         </div>
       </div>
 
       <div className="flex-1">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 500, height: 350 }}>
           <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} />
             <XAxis
@@ -39,7 +34,7 @@ const EffectChart = ({ data }: Props) => {
               tick={{ fontSize: 10, fill: '#737373', fontFamily: 'var(--font-mono)' }}
             />
             <YAxis
-              unit=" stars"
+              unit=" forks"
               tick={{ fontSize: 10, fill: '#737373', fontFamily: 'var(--font-mono)' }}
             />
             <Tooltip
