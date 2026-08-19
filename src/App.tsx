@@ -1,6 +1,7 @@
 import React, { lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import Navbar from './components/layout/Navbar';
+import { ErrorBoundary } from './components/layout/ErrorBoundary';
 
 const Dashboard        = lazy(() => import('./components/pages/Dashboard'));
 const DiD              = lazy(() => import('./components/pages/DiD'));
@@ -10,7 +11,16 @@ const Corpus           = lazy(() => import('./components/pages/Corpus'));
 
 const PageFallback = () => (
   <div className="flex items-center justify-center min-h-screen bg-background">
-    <span className="text-[11px] font-mono text-muted tracking-widest">LOADING…</span>
+    <span className="text-[11px] font-mono text-muted-foreground tracking-widest">LOADING…</span>
+  </div>
+);
+
+const NotFound = () => (
+  <div className="flex flex-col items-center justify-center gap-3 min-h-screen bg-background text-center p-6">
+    <p className="text-[13px] font-mono font-bold tracking-widest text-muted-foreground">404 — PAGE NOT FOUND</p>
+    <Link to="/" className="text-[12px] font-medium text-accent hover:underline">
+      ← Back to Dashboard
+    </Link>
   </div>
 );
 
@@ -28,13 +38,17 @@ export default function App() {
       <div className="flex flex-col min-h-screen overflow-x-hidden">
         <Navbar />
         <main className="flex-1 mt-14">
-          <Routes>
-            <Route path="/"                 element={wrap(Dashboard)} />
-            <Route path="/did"              element={wrap(DiD)} />
-            <Route path="/causal-impact"    element={wrap(CausalImpact)} />
-            <Route path="/synthetic-control" element={wrap(SyntheticControl)} />
-            <Route path="/corpus"           element={wrap(Corpus)} />
-          </Routes>
+          {/* ErrorBoundary sits outside Suspense so it also catches lazy-chunk load failures. */}
+          <ErrorBoundary>
+            <Routes>
+              <Route path="/"                 element={wrap(Dashboard)} />
+              <Route path="/did"              element={wrap(DiD)} />
+              <Route path="/causal-impact"    element={wrap(CausalImpact)} />
+              <Route path="/synthetic-control" element={wrap(SyntheticControl)} />
+              <Route path="/corpus"           element={wrap(Corpus)} />
+              <Route path="*"                 element={<NotFound />} />
+            </Routes>
+          </ErrorBoundary>
         </main>
       </div>
     </Router>

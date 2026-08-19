@@ -90,7 +90,7 @@
 /* Custom Utilities */
 @layer utilities {
   .text-hero {
-    @apply text-[48px] font-bold tracking-tight;
+    @apply text-[41px] font-bold tracking-tight;
   }
   .text-card-metric {
     @apply text-[24px] font-bold tracking-tight;
