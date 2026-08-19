@@ -1,0 +1,18 @@
+{
+  "completed": [
+    "github_anthropics_anthropic-sdk-python",
+    "github_google-gemini_generative-ai-python",
+    "github_meta-llama_llama",
+    "github_mistralai_client-python",
+    "github_openai_openai-python",
+    "hn_claude",
+    "hn_deepseek",
+    "hn_gemini",
+    "hn_gpt_5",
+    "hn_llama",
+    "hn_mistral",
+    "trends_chatgpt",
+    "trends_claude_ai",
+    "trends_gemini_ai"
+  ]
+}

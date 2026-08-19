@@ -3,9 +3,17 @@ modal_corpus.py
 ---------------
 Modal app — Research Corpus Explorer for the AI Launch Impact Study.
 
-Two web endpoints:
-  POST /search   -- filtered semantic search + LightRAG graph summary
-  POST /entities -- pure graph traversal, no LLM
+One web endpoint:
+  POST /search -- filtered semantic search + deterministic tag-based
+                  "related documents" (same launch_event / signal_source) +
+                  a best-effort 1-sentence LLM summary. No knowledge-graph
+                  traversal: the LightRAG entity graph was found to be
+                  empty (merge stage silently stalled on OpenRouter
+                  free-tier rate limits) and, separately, graph-RAG is the
+                  wrong tool for a corpus this size -- the FILTER_KEYWORDS
+                  metadata below is already better ground truth than an LLM
+                  graph could rediscover. Related documents are computed
+                  purely from that metadata, with zero LLM calls.
 
 Deploy:
   modal deploy modal_corpus.py
@@ -15,16 +23,19 @@ Serve locally (hot-reload):
 
 Required Modal secrets (create once):
   modal secret create clivo-supabase \\
-    SUPABASE_URL=... SUPABASE_PORT=5432 \\
-    SUPABASE_USER=... SUPABASE_PASSWORD=... SUPABASE_DB=postgres
+    SUPABASE_URL=https://<your-project-ref>.supabase.co \\ 
+    SUPABASE_PORT=5432 \\
+    SUPABASE_USER=postgres \\
+    SUPABASE_PASSWORD=<your-db-password> \\ 
+    SUPABASE_DB=postgres
 
   modal secret create clivo-openrouter \\
-    OPENROUTER_API_KEY=...
+    OPENROUTER_API_KEY=<your-openrouter-key>
 
   modal secret create clivo-llm-config \\
     LLM_PROVIDER=openrouter \\
     LLM_MODEL=nvidia/nemotron-3-super-120b-a12b:free \\
-    EMBEDDING_MODEL=nvidia/llama-nemotron-embed-vl-1b-v2:free
+    EMBEDDING_MODEL=nvidia/nemotron-3-embed-1b:free
 """
 
 import asyncio
@@ -91,7 +102,7 @@ app = modal.App("clivo-corpus-explorer")
 
 web_app = FastAPI(
     title="Clivo Corpus Explorer",
-    description="Filtered semantic search and graph traversal over the AI Launch Impact corpus.",
+    description="Filtered semantic search with deterministic related-document grouping over the AI Launch Impact corpus.",
     version="1.0.0",
 )
 
@@ -105,6 +116,15 @@ web_app.add_middleware(
 # ---------------------------------------------------------------------------
 # Filter keyword registry
 # Maps filter values → keywords that must appear in a matching chunk
+#
+# The launch_event keys below (gpt-5, claude-opus-4, gemini-3-pro) are
+# intentionally duplicated from config.py's LAUNCHES keys, not imported from
+# it. This file is deployed standalone to a remote Modal container via
+# `modal deploy modal_corpus.py`; importing local config.py there would
+# require `image.add_local_python_source("config")` plus a redeploy, which
+# is out of scope here (see tests/test_modal_config_consistency.py, which
+# asserts FILTER_KEYWORDS["launch_event"]'s keys still match config.LAUNCHES'
+# keys so this duplication can't silently drift).
 # ---------------------------------------------------------------------------
 
 FILTER_KEYWORDS: dict[str, dict[str, list[str]]] = {
@@ -114,7 +134,7 @@ FILTER_KEYWORDS: dict[str, dict[str, list[str]]] = {
         "gemini-3-pro": ["Gemini 3 Pro", "Gemini", "Google", "google-gemini"],
     },
     "signal_source": {
-        "github": ["github", "GitHub", "stars", "forks", "repository", "stars_added"],
+        "github": ["github", "GitHub", "forks", "repository", "forks_added"],
         "trends": ["Google Trends", "search interest", "interest index", "interest="],
         "hn":     ["Hacker News", "HN", "story count", "post_count", "hn_story"],
         "web":    ["article", "blog", "news", "crawl", "web"],
@@ -161,15 +181,52 @@ def _matches_filters(text: str, filters: dict) -> bool:
 # Helpers
 # ---------------------------------------------------------------------------
 
+LAUNCH_EVENT_LABELS = {
+    "gpt-5":         "GPT-5",
+    "claude-opus-4": "Claude Opus 4",
+    "gemini-3-pro":  "Gemini 3 Pro",
+}
+
+
 def _infer_source(text: str) -> str:
     t = text.lower()
-    if any(k in t for k in ("github", "stars_added", "forks_added", "repository")):
+    if any(k in t for k in ("github", "forks_added", "repository")):
         return "github"
     if any(k in t for k in ("google trends", "interest index", "interest=")):
         return "trends"
     if any(k in t for k in ("hacker news", "post_count", "hn_story")):
         return "hn"
     return "web"
+
+
+_LABEL_TO_SLUG = {label.lower(): slug for slug, label in LAUNCH_EVENT_LABELS.items()}
+_KEY_LAUNCH_EVENT_RE = re.compile(r"key launch event:\s*(.+?)\s+launch on", re.IGNORECASE)
+
+
+def _infer_launch_event(text: str) -> str | None:
+    """Every corpus document carries an authoritative header line, e.g.
+    "Key launch event: GPT-5 launch on 2025-08-07" -- parse that first.
+    This matters because a whole-body keyword scan is NOT reliable here:
+    e.g. the "Gemini AI" Trends report's own methodology text says "all
+    three AI terms (ChatGPT, Claude AI, Gemini AI) were fetched in a single
+    batch", so a naive scan for "gpt-5"'s keyword "ChatGPT" would
+    misclassify a Gemini document as gpt-5 (caught via real-data testing,
+    not the mocked test fixture). Falls back to the keyword scan only for
+    a document that lacks the header line for some reason. Returns None
+    (rather than a default) when no launch is detected -- some documents
+    (e.g. donor-only products like Llama/Mistral/DeepSeek) genuinely have
+    no associated launch, and that's a real, common case, not an error."""
+    m = _KEY_LAUNCH_EVENT_RE.search(text)
+    if m:
+        slug = _LABEL_TO_SLUG.get(m.group(1).strip().lower())
+        if slug:
+            return slug
+
+    t = text.lower()
+    for slug, keywords in FILTER_KEYWORDS["launch_event"].items():
+        if any(kw.lower() in t for kw in keywords):
+            return slug
+    return None
 
 
 def _infer_date(text: str) -> str | None:
@@ -259,6 +316,106 @@ async def _get_rag(workspace: str = "p2_incrementality"):
 
 
 # ---------------------------------------------------------------------------
+# Corpus catalog — a lightweight, in-memory snapshot of every chunk in the
+# corpus (only ~22 chunks total), used to compute "related documents" by
+# shared launch_event / signal_source, plus corpus-wide facet counts.
+#
+# Built once per warm container from a direct SQL scan of the chunks table
+# (bypasses PGVectorStorage.query()'s cosine-similarity threshold entirely,
+# so it deterministically captures every chunk rather than only those
+# similar enough to some broad query text) and cached at module scope, so
+# repeat requests within a warm container cost nothing.
+# ---------------------------------------------------------------------------
+
+_catalog_cache: dict[str, list[dict]] = {}
+
+SIGNAL_SOURCE_LABELS = {
+    "github": "GitHub",
+    "trends": "Google Trends",
+    "hn":     "Hacker News",
+    "web":    "Web",
+}
+
+
+async def _get_catalog(rag, workspace: str) -> list[dict]:
+    """Full-corpus catalog: [{id, excerpt, source, launch_event, date}, ...].
+    Falls back to an empty list on any failure -- related-doc groups just
+    degrade to empty/omitted, search results are never blocked on this."""
+    if workspace in _catalog_cache:
+        return _catalog_cache[workspace]
+
+    catalog: list[dict] = []
+    try:
+        vdb = rag.chunks_vdb
+        sql = f"SELECT id, content, file_path FROM {vdb.table_name} WHERE workspace = $1"
+        rows = await vdb.db.query(sql, params=[vdb.workspace], multirows=True)
+        for row in rows or []:
+            content = row.get("content") or ""
+            catalog.append({
+                "id":           row.get("id", ""),
+                "excerpt":      content[:200].strip(),
+                "source":       _infer_source(content),
+                "launch_event": _infer_launch_event(content),
+                "date":         _infer_date(content),
+            })
+    except Exception:
+        catalog = []
+
+    _catalog_cache[workspace] = catalog
+    return catalog
+
+
+def _related_groups(chunk_id: str, source: str, launch_event: str | None, catalog: list[dict]) -> dict:
+    """Group other catalog entries sharing this result's launch_event and/or
+    signal_source, excluding the result itself. A group is omitted entirely
+    when there are no peers; each group's items are capped to 4 with `total`
+    carrying the full count so the frontend can render "+N more"."""
+    groups: dict[str, dict] = {}
+
+    if launch_event:
+        peers = [c for c in catalog if c["id"] != chunk_id and c["launch_event"] == launch_event]
+        if peers:
+            groups["same_launch_event"] = {
+                "value": launch_event,
+                "label": f"Same launch: {LAUNCH_EVENT_LABELS.get(launch_event, launch_event)}",
+                "total": len(peers),
+                "items": [
+                    {"excerpt": p["excerpt"], "source": p["source"], "date": p["date"]}
+                    for p in peers[:4]
+                ],
+            }
+
+    if source:
+        peers = [c for c in catalog if c["id"] != chunk_id and c["source"] == source]
+        if peers:
+            groups["same_signal_source"] = {
+                "value": source,
+                "label": f"Same source: {SIGNAL_SOURCE_LABELS.get(source, source)}",
+                "total": len(peers),
+                "items": [
+                    {"excerpt": p["excerpt"], "source": p["source"], "date": p["date"]}
+                    for p in peers[:4]
+                ],
+            }
+
+    return groups
+
+
+def _facet_counts(catalog: list[dict]) -> dict:
+    """Corpus-wide counts per launch_event / signal_source value, over the
+    FULL catalog (not the current result set) -- lets the frontend render
+    static facet counts like "GitHub (6)" in the filter sidebar."""
+    launch_counts: dict[str, int] = {}
+    source_counts: dict[str, int] = {}
+    for c in catalog:
+        if c["launch_event"]:
+            launch_counts[c["launch_event"]] = launch_counts.get(c["launch_event"], 0) + 1
+        if c["source"]:
+            source_counts[c["source"]] = source_counts.get(c["source"], 0) + 1
+    return {"launch_event": launch_counts, "signal_source": source_counts}
+
+
+# ---------------------------------------------------------------------------
 # Pydantic models
 # ---------------------------------------------------------------------------
 
@@ -274,10 +431,6 @@ class SearchRequest(BaseModel):
     filters: Filters = Filters()
 
 
-class EntityRequest(BaseModel):
-    entity_id: str
-
-
 # ---------------------------------------------------------------------------
 # POST /search
 # ---------------------------------------------------------------------------
@@ -287,16 +440,21 @@ async def search(body: SearchRequest) -> dict:
     """
     Filtered semantic search over the LightRAG corpus.
 
-    Returns up to 10 matching chunks (post-filter), graph neighbors for each,
-    and a 2-sentence LLM graph summary (null if daily quota exhausted).
-    Never blocks results on LLM failure.
+    Returns up to 10 matching chunks (post-filter). Each result carries a
+    deterministic `related` field grouping other corpus documents that share
+    its inferred launch_event and/or signal_source (no LLM, no graph
+    traversal — see _related_groups). Also returns a best-effort 1-sentence
+    LLM summary (null if the free-tier daily quota is exhausted) and
+    corpus-wide facet counts. Never blocks results on LLM failure.
     """
     query = body.query.strip()
     if not query:
-        return {"results": [], "graph_summary": None, "total_matches": 0}
+        return {"results": [], "summary": None, "total_matches": 0, "facet_counts": {}}
 
-    rag     = await _get_rag()
-    filters = body.filters.model_dump()
+    workspace = "p2_incrementality"
+    rag       = await _get_rag(workspace)
+    filters   = body.filters.model_dump()
+    catalog   = await _get_catalog(rag, workspace)
 
     # -- Vector search: top-20 candidates
     raw_chunks = await rag.chunks_vdb.query(query, top_k=20)
@@ -310,122 +468,46 @@ async def search(body: SearchRequest) -> dict:
         if not _matches_filters(content, filters):
             continue
 
-        # -- Graph neighbors via entities_vdb + graph edges
-        neighbors: list[dict] = []
-        try:
-            # Find entities associated with this chunk's content
-            entity_hits = await rag.entities_vdb.query(content[:500], top_k=3)
-            for ent in entity_hits:
-                ent_id = ent.get("entity_name") or ent.get("id", "")
-                if not ent_id:
-                    continue
-                edges = await rag.chunk_entity_relation_graph.get_node_edges(ent_id)
-                if edges:
-                    for src, tgt in edges[:3]:
-                        neighbor = tgt if src == ent_id else src
-                        node_data = await rag.chunk_entity_relation_graph.get_node(neighbor) or {}
-                        neighbors.append({
-                            "entity":       neighbor,
-                            "relationship": node_data.get("description", node_data.get("keywords", "")),
-                        })
-        except Exception:
-            pass
+        source       = _infer_source(content)
+        launch_event = _infer_launch_event(content)
 
         results.append({
             "document":        content,
-            "source":          _infer_source(content),
+            "source":          source,
             "date":            _infer_date(content),
             "relevance_score": _relevance_score(chunk),
-            "graph_neighbors": neighbors[:5],
+            "related":         _related_groups(chunk_id, source, launch_event, catalog),
         })
 
         if len(results) >= 10:
             break
 
-    # -- Graph summary: 1 LLM call, never blocks results on failure
-    graph_summary: str | None = None
+    # -- Best-effort 1-sentence LLM summary, never blocks results on failure
+    summary: str | None = None
     if results:
         snippet = "\n\n".join(r["document"][:300] for r in results[:3])
         prompt  = (
             f"You are analysing corpus excerpts from an AI product launch impact study. "
-            f"Write exactly 2 sentences summarising the key entity relationships and "
-            f"causal patterns visible across the excerpts below.\n\n"
+            f"Write exactly 2 sentences summarising the key patterns visible across "
+            f"the excerpts below.\n\n"
             f"Search query: {query}\n\nExcerpts:\n{snippet}"
         )
         try:
             from config.llm import get_llm_response
-            graph_summary = await asyncio.to_thread(get_llm_response, prompt)
+            summary = await asyncio.to_thread(get_llm_response, prompt)
         except Exception as exc:
             msg = str(exc)
             # Daily quota exhausted — frontend renders fallback message
             if any(k in msg for k in ("per-day", "RPD", "per_day", "free-models-per-day")):
-                graph_summary = None
+                summary = None
             else:
-                graph_summary = None  # any LLM error — don't block results
+                summary = None  # any LLM error — don't block results
 
     return {
         "results":       results,
-        "graph_summary": graph_summary,
+        "summary":       summary,
         "total_matches": len(results),
-    }
-
-
-# ---------------------------------------------------------------------------
-# POST /entities
-# ---------------------------------------------------------------------------
-
-@web_app.post("/entities")
-async def entities(body: EntityRequest) -> dict:
-    """
-    Pure graph traversal for a given entity — no LLM call.
-
-    Returns the entity's node properties and all connected entities
-    with their relationship types, sorted by edge weight descending.
-    """
-    entity_id = body.entity_id.strip()
-    if not entity_id:
-        return {"entity_id": entity_id, "found": False, "connected_entities": [], "degree": 0}
-
-    rag   = await _get_rag()
-    graph = rag.chunk_entity_relation_graph
-
-    exists = await graph.has_node(entity_id)
-
-    # Case-insensitive fallback if exact match fails
-    if not exists:
-        all_nodes = await graph.get_all_nodes()
-        node_map  = {(n.get("entity_name") or n.get("id", "")).lower(): (n.get("entity_name") or n.get("id", "")) for n in all_nodes}
-        canonical = node_map.get(entity_id.lower())
-        if canonical:
-            entity_id = canonical
-            exists    = True
-
-    if not exists:
-        return {"entity_id": entity_id, "found": False, "connected_entities": [], "degree": 0}
-
-    node_props = await graph.get_node(entity_id) or {}
-    edges      = await graph.get_node_edges(entity_id) or []
-
-    connected: list[dict] = []
-    for src, tgt in edges:
-        neighbor   = tgt if src == entity_id else src
-        nbr_data   = await graph.get_node(neighbor) or {}
-        connected.append({
-            "entity":        neighbor,
-            "relationship":  nbr_data.get("description", nbr_data.get("keywords", "")),
-            "entity_type":   nbr_data.get("entity_type", ""),
-            "weight":        round(float(nbr_data.get("weight", 1.0)), 4),
-        })
-
-    connected.sort(key=lambda x: -x["weight"])
-
-    return {
-        "entity_id":          entity_id,
-        "found":              True,
-        "entity_type":        node_props.get("entity_type", ""),
-        "description":        node_props.get("description", ""),
-        "connected_entities": connected,
-        "degree":             len(connected),
+        "facet_counts":  _facet_counts(catalog),
     }
 
 

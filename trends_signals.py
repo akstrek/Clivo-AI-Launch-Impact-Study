@@ -19,20 +19,33 @@ Columns: week (YYYY-MM-DD Monday), term, interest
 
 import os
 import time
+from datetime import date
 
 import pandas as pd
 from pytrends.request import TrendReq
+
+import config
 
 # ---------------------------------------------------------------------------
 # Config
 # ---------------------------------------------------------------------------
 
-TERMS = ["ChatGPT", "Claude AI", "Gemini AI"]
+# Derived from events.json (registry-driven, Phase 2): every launch's own
+# `trends` series term, union'd across the whole registry. Today this is
+# exactly the 3 real launches' terms (the 7 name+date-only stub launches
+# contribute nothing -- they have no `series` block yet). Content-equivalent
+# to the old hardcoded ["ChatGPT", "Claude AI", "Gemini AI"] (verified via a
+# sorted-set dry-run check -- fetch order doesn't affect Google Trends'
+# within-batch normalization).
+TERMS = config.trends_terms()
 
 # pytrends timeframe string — 'today 5-y' gives weekly data going back 5 years;
 # we filter to 2025+ afterwards so the pre-2025 rows are available for
 # pre-period parallel-trends diagnostics if needed.
-TIMEFRAME = "2020-01-01 2026-04-27"   # update end date when re-running
+# Defaults to today so a plain re-run always pulls the latest available week;
+# override via CLIVO_END_DATE (YYYY-MM-DD) to pin a specific end date instead
+# (e.g. to reproduce a past run exactly).
+TIMEFRAME = f"2020-01-01 {os.environ.get('CLIVO_END_DATE', date.today().isoformat())}"
 
 # Google Trends rate-limits aggressively; back off between retries.
 MAX_RETRIES = 5
@@ -85,7 +98,7 @@ df_long["week"] = pd.to_datetime(df_long["week"]).dt.strftime("%Y-%m-%d")
 df_long = df_long.sort_values(["term", "week"]).reset_index(drop=True)
 
 # Save full history (pre-2025 rows useful for pre-trend diagnostics)
-out_path = os.path.join("data", "trends.csv")
+out_path = config.DATA_DIR / "trends.csv"
 df_long.to_csv(out_path, index=False)
 
 # ---------------------------------------------------------------------------

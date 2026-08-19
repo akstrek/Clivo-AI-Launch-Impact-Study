@@ -24,14 +24,27 @@ from datetime import datetime, timedelta, timezone
 import pandas as pd
 import requests
 
+import config
+
 # ---------------------------------------------------------------------------
 # Config
 # ---------------------------------------------------------------------------
 
-TERMS = ["Gemini", "Claude", "GPT-5", "Llama", "Mistral", "DeepSeek"]
+# Derived from events.json (registry-driven, Phase 2): every launch's own
+# `hn` series term plus every evergreen (no-date) hn-source product, union'd
+# across the whole registry. Content-equivalent to the old hardcoded
+# ["Gemini", "Claude", "GPT-5", "Llama", "Mistral", "DeepSeek"] (verified via
+# a sorted-set dry-run check).
+TERMS = config.hn_terms()
 
 START_DATE = datetime(2025, 1, 6, tzinfo=timezone.utc)   # first Monday of 2025
-END_DATE   = datetime(2026, 4, 27, tzinfo=timezone.utc)  # update when re-running
+# Defaults to today so a plain re-run always pulls the latest available week;
+# override via CLIVO_END_DATE (YYYY-MM-DD) to pin a specific end date instead
+# (e.g. to reproduce a past run exactly).
+END_DATE = datetime.strptime(
+    os.environ.get("CLIVO_END_DATE", datetime.now(timezone.utc).strftime("%Y-%m-%d")),
+    "%Y-%m-%d",
+).replace(tzinfo=timezone.utc)
 
 SLEEP_BETWEEN_CALLS = 0.12   # seconds
 MAX_RETRIES = 4
@@ -105,7 +118,7 @@ for term in TERMS:
 # ---------------------------------------------------------------------------
 
 df = pd.DataFrame(rows)
-out_path = os.path.join("data", "hn.csv")
+out_path = config.DATA_DIR / "hn.csv"
 df.to_csv(out_path, index=False)
 
 df_clean = df[df["post_count"] >= 0]   # exclude -1 sentinels for summary stats
