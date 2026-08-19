@@ -1,0 +1,406 @@
+{
+  "method": "SyntheticControl",
+  "treated": "GPT-5",
+  "donors": [
+    "Gemini",
+    "Llama",
+    "Mistral",
+    "DeepSeek"
+  ],
+  "launch_date": "2025-08-07",
+  "launch_week": "2025-08-04",
+  "n_pre_weeks": 30,
+  "n_post_weeks": 54,
+  "weights": {
+    "Gemini": 0.1569,
+    "Llama": 0.4547,
+    "Mistral": 0.3884,
+    "DeepSeek": 0.0
+  },
+  "pre_mspe": 19.0723,
+  "pre_rmse": 4.3672,
+  "relative_mspe": 11.8871,
+  "mspe_pass": false,
+  "mean_post_gap": 16.41,
+  "week12_gap": 3.18,
+  "permutation_p": 0.4,
+  "min_p": 0.2,
+  "top_ranked": false,
+  "durable": false,
+  "verdict": "not_supported",
+  "inference_note": "Permutation p floor is 0.20 with 5 units; 'top-ranked' is the strongest available claim.",
+  "placebo_mean_gaps": {
+    "Gemini": 18.14,
+    "Llama": -17.88,
+    "Mistral": -17.49,
+    "DeepSeek": -28.93
+  },
+  "weekly": [
+    {
+      "week": "2025-08-04",
+      "actual": 130,
+      "synthetic": 7.6,
+      "gap": 122.4
+    },
+    {
+      "week": "2025-08-11",
+      "actual": 80,
+      "synthetic": 3.0,
+      "gap": 77.0
+    },
+    {
+      "week": "2025-08-18",
+      "actual": 33,
+      "synthetic": 5.7,
+      "gap": 27.3
+    },
+    {
+      "week": "2025-08-25",
+      "actual": 26,
+      "synthetic": 0.5,
+      "gap": 25.5
+    },
+    {
+      "week": "2025-09-01",
+      "actual": 25,
+      "synthetic": -1.4,
+      "gap": 26.4
+    },
+    {
+      "week": "2025-09-08",
+      "actual": 12,
+      "synthetic": -2.4,
+      "gap": 14.4
+    },
+    {
+      "week": "2025-09-15",
+      "actual": 18,
+      "synthetic": -5.0,
+      "gap": 23.0
+    },
+    {
+      "week": "2025-09-22",
+      "actual": 13,
+      "synthetic": -3.6,
+      "gap": 16.6
+    },
+    {
+      "week": "2025-09-29",
+      "actual": 9,
+      "synthetic": -7.3,
+      "gap": 16.3
+    },
+    {
+      "week": "2025-10-06",
+      "actual": 10,
+      "synthetic": -5.0,
+      "gap": 15.0
+    },
+    {
+      "week": "2025-10-13",
+      "actual": 11,
+      "synthetic": -8.2,
+      "gap": 19.2
+    },
+    {
+      "week": "2025-10-20",
+      "actual": 8,
+      "synthetic": 4.8,
+      "gap": 3.2
+    },
+    {
+      "week": "2025-10-27",
+      "actual": 11,
+      "synthetic": -0.1,
+      "gap": 11.1
+    },
+    {
+      "week": "2025-11-03",
+      "actual": 14,
+      "synthetic": 4.0,
+      "gap": 10.0
+    },
+    {
+      "week": "2025-11-10",
+      "actual": 28,
+      "synthetic": 1.2,
+      "gap": 26.8
+    },
+    {
+      "week": "2025-11-17",
+      "actual": 21,
+      "synthetic": 2.0,
+      "gap": 19.0
+    },
+    {
+      "week": "2025-11-24",
+      "actual": 11,
+      "synthetic": -2.8,
+      "gap": 13.8
+    },
+    {
+      "week": "2025-12-01",
+      "actual": 11,
+      "synthetic": 2.4,
+      "gap": 8.6
+    },
+    {
+      "week": "2025-12-08",
+      "actual": 34,
+      "synthetic": 12.8,
+      "gap": 21.2
+    },
+    {
+      "week": "2025-12-15",
+      "actual": 18,
+      "synthetic": 10.3,
+      "gap": 7.7
+    },
+    {
+      "week": "2025-12-22",
+      "actual": 6,
+      "synthetic": 0.3,
+      "gap": 5.7
+    },
+    {
+      "week": "2025-12-29",
+      "actual": 10,
+      "synthetic": 0.8,
+      "gap": 9.2
+    },
+    {
+      "week": "2026-01-05",
+      "actual": 16,
+      "synthetic": 14.4,
+      "gap": 1.6
+    },
+    {
+      "week": "2026-01-12",
+      "actual": 13,
+      "synthetic": 16.3,
+      "gap": -3.3
+    },
+    {
+      "week": "2026-01-19",
+      "actual": 15,
+      "synthetic": 18.5,
+      "gap": -3.5
+    },
+    {
+      "week": "2026-01-26",
+      "actual": 8,
+      "synthetic": 10.9,
+      "gap": -2.9
+    },
+    {
+      "week": "2026-02-02",
+      "actual": 24,
+      "synthetic": 17.5,
+      "gap": 6.5
+    },
+    {
+      "week": "2026-02-09",
+      "actual": 36,
+      "synthetic": 25.0,
+      "gap": 11.0
+    },
+    {
+      "week": "2026-02-16",
+      "actual": 25,
+      "synthetic": 35.0,
+      "gap": -10.0
+    },
+    {
+      "week": "2026-02-23",
+      "actual": 20,
+      "synthetic": 28.8,
+      "gap": -8.8
+    },
+    {
+      "week": "2026-03-02",
+      "actual": 35,
+      "synthetic": 55.3,
+      "gap": -20.3
+    },
+    {
+      "week": "2026-03-09",
+      "actual": 15,
+      "synthetic": 35.4,
+      "gap": -20.4
+    },
+    {
+      "week": "2026-03-16",
+      "actual": 14,
+      "synthetic": 24.5,
+      "gap": -10.5
+    },
+    {
+      "week": "2026-03-23",
+      "actual": 10,
+      "synthetic": 2.3,
+      "gap": 7.7
+    },
+    {
+      "week": "2026-03-30",
+      "actual": 6,
+      "synthetic": 6.8,
+      "gap": -0.8
+    },
+    {
+      "week": "2026-04-06",
+      "actual": 14,
+      "synthetic": 0.4,
+      "gap": 13.6
+    },
+    {
+      "week": "2026-04-13",
+      "actual": 12,
+      "synthetic": 7.8,
+      "gap": 4.2
+    },
+    {
+      "week": "2026-04-20",
+      "actual": 31,
+      "synthetic": 7.8,
+      "gap": 23.2
+    },
+    {
+      "week": "2026-04-27",
+      "actual": 35,
+      "synthetic": 11.3,
+      "gap": 23.7
+    },
+    {
+      "week": "2026-05-04",
+      "actual": 17,
+      "synthetic": -0.2,
+      "gap": 17.2
+    },
+    {
+      "week": "2026-05-11",
+      "actual": 16,
+      "synthetic": -6.2,
+      "gap": 22.2
+    },
+    {
+      "week": "2026-05-18",
+      "actual": 5,
+      "synthetic": 2.4,
+      "gap": 2.6
+    },
+    {
+      "week": "2026-05-25",
+      "actual": 17,
+      "synthetic": -1.1,
+      "gap": 18.1
+    },
+    {
+      "week": "2026-06-01",
+      "actual": 13,
+      "synthetic": -4.5,
+      "gap": 17.5
+    },
+    {
+      "week": "2026-06-08",
+      "actual": 12,
+      "synthetic": -6.6,
+      "gap": 18.6
+    },
+    {
+      "week": "2026-06-15",
+      "actual": 11,
+      "synthetic": 0.1,
+      "gap": 10.9
+    },
+    {
+      "week": "2026-06-22",
+      "actual": 40,
+      "synthetic": 1.6,
+      "gap": 38.4
+    },
+    {
+      "week": "2026-06-29",
+      "actual": 14,
+      "synthetic": -1.4,
+      "gap": 15.4
+    },
+    {
+      "week": "2026-07-06",
+      "actual": 48,
+      "synthetic": -4.5,
+      "gap": 52.5
+    },
+    {
+      "week": "2026-07-13",
+      "actual": 47,
+      "synthetic": 1.0,
+      "gap": 46.0
+    },
+    {
+      "week": "2026-07-20",
+      "actual": 34,
+      "synthetic": 8.1,
+      "gap": 25.9
+    },
+    {
+      "week": "2026-07-27",
+      "actual": 22,
+      "synthetic": -2.2,
+      "gap": 24.2
+    },
+    {
+      "week": "2026-08-03",
+      "actual": 18,
+      "synthetic": -9.0,
+      "gap": 27.0
+    },
+    {
+      "week": "2026-08-10",
+      "actual": 20,
+      "synthetic": 1.0,
+      "gap": 19.0
+    }
+  ],
+  "variants": {
+    "level": {
+      "weights": {
+        "Gemini": 0.0,
+        "Llama": 0.0,
+        "Mistral": 1.0,
+        "DeepSeek": 0.0
+      },
+      "pre_mspe": 179.2,
+      "pre_rmse": 13.3866,
+      "relative_mspe": 111.6898,
+      "mspe_pass": false,
+      "mean_post_gap": 6.7,
+      "week12_gap": -17.0,
+      "permutation_p": 0.4,
+      "min_p": 0.2,
+      "top_ranked": false,
+      "durable": false,
+      "verdict": "not_supported"
+    },
+    "demeaned": {
+      "weights": {
+        "Gemini": 0.1569,
+        "Llama": 0.4547,
+        "Mistral": 0.3884,
+        "DeepSeek": 0.0
+      },
+      "pre_mspe": 19.0723,
+      "pre_rmse": 4.3672,
+      "relative_mspe": 11.8871,
+      "mspe_pass": false,
+      "mean_post_gap": 16.41,
+      "week12_gap": 3.18,
+      "permutation_p": 0.4,
+      "min_p": 0.2,
+      "top_ranked": false,
+      "durable": false,
+      "verdict": "not_supported",
+      "intercept": -19.03
+    }
+  },
+  "primary_variant": "demeaned"
+}

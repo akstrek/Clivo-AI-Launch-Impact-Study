@@ -1,0 +1,29 @@
+{
+  "method": "DiD",
+  "treatment": "google-gemini/generative-ai-python",
+  "control": "mistralai/client-python",
+  "launch_date": "2025-11-18",
+  "launch_week": "2025-11-17",
+  "n_pre": 46,
+  "n_post": 39,
+  "did_estimate": -0.84,
+  "did_se": 0.57,
+  "ci_95": [
+    -1.95,
+    0.27
+  ],
+  "p_value": 0.1369,
+  "significant": false,
+  "parallel_trends": {
+    "coef": -0.1191,
+    "p_value": 0.0002,
+    "pass": false
+  },
+  "durable_lift": {
+    "pre_mean_gap": 1.17,
+    "post_mean_gap": 0.33,
+    "week12_gap": -2.0,
+    "t_pval": 0.0,
+    "durable": true
+  }
+}

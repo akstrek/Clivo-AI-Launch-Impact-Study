@@ -1,0 +1,225 @@
+{
+  "method": "CausalImpact_FirstDiff_OLS",
+  "treated_series": "Claude AI",
+  "covariates": [
+    "ChatGPT",
+    "Gemini AI"
+  ],
+  "launch_date": "2025-05-22",
+  "pre_start": "2023-01-01",
+  "n_pre_months": 28,
+  "n_post_months": 16,
+  "insufficient_post_period_data": false,
+  "first_diff_r2": 0.0268,
+  "last_pre_level": 1.0,
+  "primary_model": "naive_baseline",
+  "covariates_significant": false,
+  "mean_effect": 1.44,
+  "ci_95": [
+    0.33,
+    2.55
+  ],
+  "significant": true,
+  "month3_effect": -0.11,
+  "durable": false,
+  "model_quality": {
+    "first_diff_r2": 0.0268,
+    "r2_pass": false,
+    "resid_std": 0.2,
+    "covariates_f_pvalue": 0.7216,
+    "covariates_significant": false,
+    "covariate_adjusted": {
+      "mean_effect": 1.78,
+      "ci_95": [
+        -0.06,
+        3.6
+      ],
+      "significant": false,
+      "r2_pass": false
+    },
+    "caveat": "Covariates are Google Trends terms co-normalized with the treated series; post-launch covariate values are partially contaminated by the treatment. Counterfactual uncertainty accumulates over the post-period.",
+    "donor_pool_caveat": "ChatGPT and Gemini AI are NOT independent controls: trends.csv contains only these 3 terms (see config.CI_TREATED_BY_LAUNCH), fetched in the same Google Trends batch as the treated Claude AI series, so all three are plausibly affected by the same AI-launch attention cycle rather than being structurally unrelated donors. The covariate joint-significance gate and naive-baseline fallback (see `primary_model`) are the mitigation currently in place given this data constraint -- they are not a substitute for real independent controls."
+  },
+  "baseline_drift": {
+    "mean_effect": 1.44,
+    "ci_95": [
+      0.33,
+      2.55
+    ],
+    "significant": true,
+    "note": "Counterfactual from pre-period average monthly change, no covariates."
+  },
+  "monthly": [
+    {
+      "month": "2025-05-01",
+      "actual": 1.0,
+      "counterfactual": 1.0,
+      "effect": -0.0,
+      "predicted_delta": 0.0,
+      "band_lo": -0.4,
+      "band_hi": 0.3
+    },
+    {
+      "month": "2025-06-01",
+      "actual": 1.0,
+      "counterfactual": 1.1,
+      "effect": -0.1,
+      "predicted_delta": 0.0,
+      "band_lo": -0.6,
+      "band_hi": 0.5
+    },
+    {
+      "month": "2025-07-01",
+      "actual": 1.0,
+      "counterfactual": 1.1,
+      "effect": -0.1,
+      "predicted_delta": 0.0,
+      "band_lo": -0.8,
+      "band_hi": 0.6
+    },
+    {
+      "month": "2025-08-01",
+      "actual": 1.0,
+      "counterfactual": 1.1,
+      "effect": -0.1,
+      "predicted_delta": 0.0,
+      "band_lo": -1.0,
+      "band_hi": 0.7
+    },
+    {
+      "month": "2025-09-01",
+      "actual": 1.0,
+      "counterfactual": 1.2,
+      "effect": -0.2,
+      "predicted_delta": 0.0,
+      "band_lo": -1.1,
+      "band_hi": 0.8
+    },
+    {
+      "month": "2025-10-01",
+      "actual": 1.0,
+      "counterfactual": 1.2,
+      "effect": -0.2,
+      "predicted_delta": 0.0,
+      "band_lo": -1.3,
+      "band_hi": 0.8
+    },
+    {
+      "month": "2025-11-01",
+      "actual": 1.0,
+      "counterfactual": 1.3,
+      "effect": -0.3,
+      "predicted_delta": 0.0,
+      "band_lo": -1.4,
+      "band_hi": 0.9
+    },
+    {
+      "month": "2025-12-01",
+      "actual": 1.0,
+      "counterfactual": 1.3,
+      "effect": -0.3,
+      "predicted_delta": 0.0,
+      "band_lo": -1.5,
+      "band_hi": 0.9
+    },
+    {
+      "month": "2026-01-01",
+      "actual": 1.0,
+      "counterfactual": 1.3,
+      "effect": -0.3,
+      "predicted_delta": 0.0,
+      "band_lo": -1.6,
+      "band_hi": 1.0
+    },
+    {
+      "month": "2026-02-01",
+      "actual": 2.0,
+      "counterfactual": 1.4,
+      "effect": 0.6,
+      "predicted_delta": 0.0,
+      "band_lo": -0.7,
+      "band_hi": 2.1
+    },
+    {
+      "month": "2026-03-01",
+      "actual": 5.0,
+      "counterfactual": 1.4,
+      "effect": 3.6,
+      "predicted_delta": 0.0,
+      "band_lo": 2.1,
+      "band_hi": 5.1
+    },
+    {
+      "month": "2026-04-01",
+      "actual": 6.0,
+      "counterfactual": 1.4,
+      "effect": 4.6,
+      "predicted_delta": 0.0,
+      "band_lo": 3.0,
+      "band_hi": 6.1
+    },
+    {
+      "month": "2026-05-01",
+      "actual": 6.0,
+      "counterfactual": 1.5,
+      "effect": 4.5,
+      "predicted_delta": 0.0,
+      "band_lo": 2.9,
+      "band_hi": 6.2
+    },
+    {
+      "month": "2026-06-01",
+      "actual": 6.0,
+      "counterfactual": 1.5,
+      "effect": 4.5,
+      "predicted_delta": 0.0,
+      "band_lo": 2.7,
+      "band_hi": 6.2
+    },
+    {
+      "month": "2026-07-01",
+      "actual": 5.0,
+      "counterfactual": 1.6,
+      "effect": 3.4,
+      "predicted_delta": 0.0,
+      "band_lo": 1.6,
+      "band_hi": 5.2
+    },
+    {
+      "month": "2026-08-01",
+      "actual": 5.0,
+      "counterfactual": 1.6,
+      "effect": 3.4,
+      "predicted_delta": 0.0,
+      "band_lo": 1.5,
+      "band_hi": 5.3
+    }
+  ],
+  "placebo_tests": [
+    {
+      "series": "ChatGPT",
+      "against": "Gemini AI",
+      "mean_effect": -31.32,
+      "ci_95": [
+        -71.67,
+        9.53
+      ],
+      "r2_pass": false,
+      "significant": false,
+      "pass": true
+    },
+    {
+      "series": "Gemini AI",
+      "against": "ChatGPT",
+      "mean_effect": 7.12,
+      "ci_95": [
+        4.86,
+        9.34
+      ],
+      "r2_pass": false,
+      "significant": false,
+      "pass": true
+    }
+  ],
+  "placebo_pass": true
+}
