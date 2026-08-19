@@ -27,7 +27,7 @@ This project applies three peer-reviewed causal inference methods to quantify th
 
 **→ [clivo-ai-launch-impact-study.vercel.app](https://clivo-rouge.vercel.app/)**
 
-> FastAPI backend on Railway · Corpus explorer on Modal · Embeddings on Supabase pgvector
+> Pre-rendered static results on Vercel · Corpus explorer on Modal · Embeddings on Supabase pgvector
 
 ---
 
@@ -135,15 +135,19 @@ The Corpus Explorer queries the complete public signal corpus underlying this an
                                    │
           ┌────────────────────────┼───────────────────────────┐
           │                        │                           │
- ┌────────▼────────┐    ┌──────────▼──────────┐    ┌──────────▼──────────┐
- │ Causal Models   │    │ FastAPI Backend      │    │ Modal Corpus        │
- │ did.py          │    │ Railway              │    │ Explorer            │
- │ causal_impact.py│    │ /api/results/*/*     │    │ POST /search        │
- │ synthetic_      │    │ /api/events          │    │ (serverless)        │
- │ control.py      │    │ /api/signals/*       │    │                     │
- │ × events.json   │    │ /api/summary         │    │                     │
- └────────┬────────┘    └──────────┬──────────┘    └──────────┬──────────┘
-          │ JSON results            │                           │
+ ┌────────▼────────┐    ┌──────────────────────┐    ┌──────────▼──────────┐
+ │ Causal Models   │    │ scripts/             │    │ Modal Corpus        │
+ │ did.py          │    │ build_static_api.py  │    │ Explorer            │
+ │ causal_impact.py│    │  → public/data-api/  │    │ POST /search        │
+ │ synthetic_      │    │    results/*/*.json  │    │ (serverless)        │
+ │ control.py      │    │    events.json       │    │                     │
+ │ × events.json   │    │    signals/*.json    │    │                     │
+ └────────┬────────┘    │    summary.json      │    └──────────┬──────────┘
+          │ JSON results │  (committed to repo, │               │
+          │              │  served as static    │               │
+          │              │  files, no live      │               │
+          │              │  backend process)     │               │
+          │              └──────────┬───────────┘               │
           └─────────────┐          │            ┌──────────────┘
                         │          │            │
                    ┌────▼──────────▼────────────▼────┐
@@ -153,7 +157,23 @@ The Corpus Explorer queries the complete public signal corpus underlying this an
                    └─────────────────────────────────┘
 ```
 
-**Event registry**: `events.json` at the repo root is the single source of truth for every launch this app knows about — `config.py` loads and validates it at import time and derives every other launch-related constant (`LAUNCHES`, `EVENT_REPOS`, `SC_DONOR_POOLS`, etc.) from it. It currently holds 3 fully-configured launches (Claude Opus 4, GPT-5, Gemini 3 Pro — the 3 selectable in the dropdowns today) plus 7 name+date-only entries for real launches that have shipped since this project was built (DeepSeek V4 Pro, Claude Fable 5, GLM-5.2, Kimi K3, GPT-5.6, the combined Gemini 3.6 Flash family, Claude Opus 5) — these appear in `GET /api/events` but not in the page dropdowns yet, since they have no `series` block (no GitHub repo / Trends term / HN term configured) and therefore no collected data or precomputed results. Backfilling one is a data-collection + precompute step, not a code change: add its `series` entries to `events.json`, rerun the 3 collectors and the 3 analysis scripts' `run(launch_slug=...)`, and it becomes selectable automatically.
+`api/main.py` (FastAPI) still exists and still exposes `/api/results/*`,
+`/api/events`, `/api/signals/*` and `/api/summary` for local development and
+for parity/reference, but it is no longer what the deployed site talks to.
+Railway's free trial expired and this project isn't moving to a paid plan,
+so keeping the public site dependent on a live Python process there was a
+standing outage risk (and, for a stretch, an actual one — see `git log` for
+the migration). Every one of those routes is a pure function of files
+already committed to the repo, so `scripts/build_static_api.py` pre-renders
+them once into `public/data-api/`, which Vercel serves as plain static
+files alongside the rest of the built site — free, with no cold start and
+nothing that can pause. Re-run that script and commit its output after any
+change to `data/*.json`, `data/*.csv`, or `events.json`. Launchpad
+(`/launchpad`) is the one part of this project that genuinely needs a live,
+stateful server (background jobs, in-memory job state) and is not migrated
+by this change — it is not deployed publicly today.
+
+**Event registry**: `events.json` at the repo root is the single source of truth for every launch this app knows about — `config.py` loads and validates it at import time and derives every other launch-related constant (`LAUNCHES`, `EVENT_REPOS`, `SC_DONOR_POOLS`, etc.) from it. It currently holds 3 fully-configured launches (Claude Opus 4, GPT-5, Gemini 3 Pro — the 3 selectable in the dropdowns today) plus 7 name+date-only entries for real launches that have shipped since this project was built (DeepSeek V4 Pro, Claude Fable 5, GLM-5.2, Kimi K3, GPT-5.6, the combined Gemini 3.6 Flash family, Claude Opus 5) — these appear in `GET /api/events` but not in the page dropdowns yet, since they have no `series` block (no GitHub repo / Trends term / HN term configured) and therefore no collected data or precomputed results. Backfilling one is a data-collection + precompute step, not a code change: add its `series` entries to `events.json`, rerun the 3 collectors and the 3 analysis scripts' `run(launch_slug=...)`, then rerun `python scripts/build_static_api.py` and commit its output so the deployed static site picks it up, and it becomes selectable automatically.
 
 ---
 
@@ -179,15 +199,11 @@ narrower use cases and are not meant to replace it locally:
 | File                    | Scope                                                              | Used by |
 |--------------------------|--------------------------------------------------------------------|---------|
 | `requirements.txt`       | Full freeze — everything in this guide                             | Local dev (this guide) |
-| `requirements-api.txt`   | `fastapi`, `uvicorn`, `pandas`, `numpy`, `statsmodels`, `scipy`, `matplotlib`, `pydantic` only — pinned to the same versions as `requirements.txt` | Railway production deploy of `api/main.py` (trims LightRAG/Modal/Supabase deps that the API never imports at request time) |
+| `requirements-api.txt`   | `fastapi`, `uvicorn`, `pandas`, `numpy`, `statsmodels`, `scipy`, `matplotlib`, `pydantic` only — pinned to the same versions as `requirements.txt` | Running `api/main.py` locally (trims LightRAG/Modal/Supabase deps the API never imports at request time); no longer used by any production deploy, see the architecture note above |
 | `requirements-ci.txt` + `requirements-dev.txt` | Same core set as `requirements-api.txt` plus `httpx`/`pytest`, unpinned | GitHub Actions CI only (`.github/workflows/ci.yml`) — installed alongside `requirements-dev.txt` |
 
 `requirements-api.txt` was verified with a fresh-venv install + `uvicorn api.main:app` smoke
-test of `/api/health`, `/api/summary`, `/api/results/*` and `/api/signals/*`; switching the
-live Railway deploy to it is a deliberate follow-up (Railway auto-detects `requirements.txt`
-by name, so adopting it means either renaming files or pointing Railway's build config at
-`requirements-api.txt` explicitly — not done as part of this change to avoid touching a
-working deploy).
+test of `/api/health`, `/api/summary`, `/api/results/*` and `/api/signals/*`.
 
 ### 2 — Configure environment
 
@@ -235,7 +251,13 @@ python lightrag_ingest.py
 
 > **Reddit API note:** Reddit signal collection is not yet implemented. Once you obtain OAuth2 credentials from [reddit.com/prefs/apps](https://www.reddit.com/prefs/apps), add `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` to the env file. A `reddit_signals.py` collector will be added in a future release.
 
-### 5 — Start the FastAPI backend
+### 5 — Start the FastAPI backend (optional)
+
+The Dashboard/DiD/CausalImpact/SyntheticControl pages read pre-rendered
+static JSON from `public/data-api/` (served by Vite's dev server the same
+way it serves `public/favicon.svg`), so they work without this step. Only
+start the backend if you're working on Launchpad (`/launchpad`, needs
+`/api/launchpad/*`) or the LightRAG corpus query endpoint:
 
 ```bash
 venv\Scripts\uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
@@ -254,7 +276,6 @@ plus one server-side-only variable for the `api/` Vercel functions:
 
 | Variable                  | Purpose                                                              | Empty behavior                                  |
 |----------------------------|----------------------------------------------------------------------|--------------------------------------------------|
-| `VITE_API_URL`             | FastAPI results backend (defaults to `http://localhost:8000` in dev) | Prod build shows a "DATA UNAVAILABLE" panel instead of silently fetching localhost |
 | `VITE_MODAL_SEARCH_URL`    | Modal corpus search endpoint                                         | Corpus page shows "Corpus service not configured" instead of a fake "0 documents matched" |
 | `TAVILY_API_KEY`           | Tavily API key for the Corpus page's live web search (read server-side by `api/web-search.ts`, never shipped to the browser — not a `VITE_*` var) | Web search panel shows a 503 "not configured" message; the corpus search itself is unaffected |
 
@@ -313,7 +334,7 @@ The LightRAG corpus covers public signals from January 2023 to April 2026. Event
 - **Panel DiD** — pool all three launches into a single staggered treatment DiD (Callaway-Sant'Anna estimator) for a unified effect estimate
 - **Longer corpus window** — extend to 2022 to capture GPT-3.5 and early Claude releases as baseline
 - **Confidence intervals on SC** — bootstrap the SLSQP weights to produce empirical CIs on the synthetic counterfactual
-- **Live signal refresh** — scheduled Railway cron jobs to re-run signal collectors and update JSON results weekly
+- **Live signal refresh** — a scheduled GitHub Actions workflow to re-run signal collectors, regenerate `public/data-api/` via `scripts/build_static_api.py`, and commit the update weekly
 
 ---
 

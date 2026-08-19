@@ -1,0 +1,171 @@
+{
+  "method": "CausalImpact_FirstDiff_OLS",
+  "treated_series": "Gemini AI",
+  "covariates": [
+    "Claude AI",
+    "ChatGPT"
+  ],
+  "launch_date": "2025-11-18",
+  "pre_start": "2023-01-01",
+  "n_pre_months": 34,
+  "n_post_months": 10,
+  "insufficient_post_period_data": false,
+  "first_diff_r2": 0.0449,
+  "last_pre_level": 13.0,
+  "primary_model": "naive_baseline",
+  "covariates_significant": false,
+  "mean_effect": -5.07,
+  "ci_95": [
+    -25.61,
+    15.8
+  ],
+  "significant": false,
+  "month3_effect": -5.18,
+  "durable": false,
+  "model_quality": {
+    "first_diff_r2": 0.0449,
+    "r2_pass": false,
+    "resid_std": 4.96,
+    "covariates_f_pvalue": 0.5024,
+    "covariates_significant": false,
+    "covariate_adjusted": {
+      "mean_effect": 5.85,
+      "ci_95": [
+        -31.8,
+        43.2
+      ],
+      "significant": false,
+      "r2_pass": false
+    },
+    "caveat": "Covariates are Google Trends terms co-normalized with the treated series; post-launch covariate values are partially contaminated by the treatment. Counterfactual uncertainty accumulates over the post-period.",
+    "donor_pool_caveat": "Claude AI and ChatGPT are NOT independent controls: trends.csv contains only these 3 terms (see config.CI_TREATED_BY_LAUNCH), fetched in the same Google Trends batch as the treated Gemini AI series, so all three are plausibly affected by the same AI-launch attention cycle rather than being structurally unrelated donors. The covariate joint-significance gate and naive-baseline fallback (see `primary_model`) are the mitigation currently in place given this data constraint -- they are not a substitute for real independent controls."
+  },
+  "baseline_drift": {
+    "mean_effect": -5.07,
+    "ci_95": [
+      -25.61,
+      15.8
+    ],
+    "significant": false,
+    "note": "Counterfactual from pre-period average monthly change, no covariates."
+  },
+  "monthly": [
+    {
+      "month": "2025-11-01",
+      "actual": 10.0,
+      "counterfactual": 13.4,
+      "effect": -3.4,
+      "predicted_delta": 0.4,
+      "band_lo": -12.9,
+      "band_hi": 6.4
+    },
+    {
+      "month": "2025-12-01",
+      "actual": 10.0,
+      "counterfactual": 13.8,
+      "effect": -3.8,
+      "predicted_delta": 0.4,
+      "band_lo": -17.5,
+      "band_hi": 10.2
+    },
+    {
+      "month": "2026-01-01",
+      "actual": 9.0,
+      "counterfactual": 14.2,
+      "effect": -5.2,
+      "predicted_delta": 0.4,
+      "band_lo": -22.3,
+      "band_hi": 12.1
+    },
+    {
+      "month": "2026-02-01",
+      "actual": 9.0,
+      "counterfactual": 14.6,
+      "effect": -5.6,
+      "predicted_delta": 0.4,
+      "band_lo": -25.4,
+      "band_hi": 14.7
+    },
+    {
+      "month": "2026-03-01",
+      "actual": 10.0,
+      "counterfactual": 15.0,
+      "effect": -5.0,
+      "predicted_delta": 0.4,
+      "band_lo": -27.4,
+      "band_hi": 18.3
+    },
+    {
+      "month": "2026-04-01",
+      "actual": 11.0,
+      "counterfactual": 15.4,
+      "effect": -4.4,
+      "predicted_delta": 0.4,
+      "band_lo": -29.6,
+      "band_hi": 21.5
+    },
+    {
+      "month": "2026-05-01",
+      "actual": 12.0,
+      "counterfactual": 15.8,
+      "effect": -3.8,
+      "predicted_delta": 0.4,
+      "band_lo": -31.1,
+      "band_hi": 24.1
+    },
+    {
+      "month": "2026-06-01",
+      "actual": 11.0,
+      "counterfactual": 16.2,
+      "effect": -5.2,
+      "predicted_delta": 0.4,
+      "band_lo": -34.9,
+      "band_hi": 25.1
+    },
+    {
+      "month": "2026-07-01",
+      "actual": 9.0,
+      "counterfactual": 16.5,
+      "effect": -7.5,
+      "predicted_delta": 0.4,
+      "band_lo": -40.1,
+      "band_hi": 25.5
+    },
+    {
+      "month": "2026-08-01",
+      "actual": 10.0,
+      "counterfactual": 16.9,
+      "effect": -6.9,
+      "predicted_delta": 0.4,
+      "band_lo": -42.1,
+      "band_hi": 28.4
+    }
+  ],
+  "placebo_tests": [
+    {
+      "series": "Claude AI",
+      "against": "ChatGPT",
+      "mean_effect": 2.8,
+      "ci_95": [
+        1.93,
+        3.69
+      ],
+      "r2_pass": false,
+      "significant": false,
+      "pass": true
+    },
+    {
+      "series": "ChatGPT",
+      "against": "Claude AI",
+      "mean_effect": -40.97,
+      "ci_95": [
+        -70.81,
+        -10.24
+      ],
+      "r2_pass": false,
+      "significant": false,
+      "pass": true
+    }
+  ],
+  "placebo_pass": true
+}

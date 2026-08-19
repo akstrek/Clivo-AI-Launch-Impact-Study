@@ -1,0 +1,105 @@
+{
+  "n_events": 10,
+  "events": [
+    {
+      "slug": "claude-opus-4",
+      "name": "Claude Opus 4",
+      "date": "2025-05-22",
+      "availability": {
+        "did": true,
+        "causal-impact": true,
+        "synthetic-control": true
+      }
+    },
+    {
+      "slug": "gpt-5",
+      "name": "GPT-5",
+      "date": "2025-08-07",
+      "availability": {
+        "did": true,
+        "causal-impact": true,
+        "synthetic-control": true
+      }
+    },
+    {
+      "slug": "gemini-3-pro",
+      "name": "Gemini 3 Pro",
+      "date": "2025-11-18",
+      "availability": {
+        "did": true,
+        "causal-impact": true,
+        "synthetic-control": true
+      }
+    },
+    {
+      "slug": "deepseek-v4-pro",
+      "name": "DeepSeek V4 Pro",
+      "date": "2026-04-24",
+      "availability": {
+        "did": false,
+        "causal-impact": false,
+        "synthetic-control": false
+      }
+    },
+    {
+      "slug": "claude-fable-5",
+      "name": "Claude Fable 5",
+      "date": "2026-06-09",
+      "availability": {
+        "did": false,
+        "causal-impact": false,
+        "synthetic-control": false
+      }
+    },
+    {
+      "slug": "glm-5.2",
+      "name": "GLM-5.2",
+      "date": "2026-06-13",
+      "availability": {
+        "did": false,
+        "causal-impact": false,
+        "synthetic-control": false
+      }
+    },
+    {
+      "slug": "gpt-5.6",
+      "name": "GPT-5.6 (Sol/Terra/Luna)",
+      "date": "2026-07-09",
+      "availability": {
+        "did": false,
+        "causal-impact": false,
+        "synthetic-control": false
+      }
+    },
+    {
+      "slug": "kimi-k3",
+      "name": "Kimi K3",
+      "date": "2026-07-16",
+      "availability": {
+        "did": false,
+        "causal-impact": false,
+        "synthetic-control": false
+      }
+    },
+    {
+      "slug": "gemini-3.6-flash-family",
+      "name": "Gemini 3.6 Flash family",
+      "date": "2026-07-21",
+      "availability": {
+        "did": false,
+        "causal-impact": false,
+        "synthetic-control": false
+      }
+    },
+    {
+      "slug": "claude-opus-5",
+      "name": "Claude Opus 5",
+      "date": "2026-07-23",
+      "availability": {
+        "did": false,
+        "causal-impact": false,
+        "synthetic-control": false
+      }
+    }
+  ]
+}

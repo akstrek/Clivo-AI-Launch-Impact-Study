@@ -61,8 +61,8 @@ async function handle(request: Request): Promise<Response> {
   // Fail closed with a structured, honest error — never an unhandled throw
   // or a fake 200. The frontend (src/lib/api.ts's searchWeb) treats a
   // thrown/rejected call as "unreachable"; this path is instead a clean,
-  // renderable "not configured" state (mirrors MODAL_CONFIGURED/
-  // API_CONFIGURED in src/lib/api.ts).
+  // renderable "not configured" state (mirrors MODAL_CONFIGURED in
+  // src/lib/api.ts).
   const apiKey = process.env.TAVILY_API_KEY;
   if (!apiKey) {
     return jsonError(503, 'Web search not configured (TAVILY_API_KEY missing)');

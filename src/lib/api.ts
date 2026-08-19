@@ -1,22 +1,19 @@
 /**
- * Clivo API Client — wired to FastAPI backend + Modal corpus endpoints.
+ * Clivo API Client — results/signals/events/summary are pre-rendered static
+ * JSON (see scripts/build_static_api.py) served straight from Vercel's
+ * public/data-api/ directory, not a live backend. Railway's trial expired
+ * and every one of these routes is a pure function of files already
+ * committed to the repo, so there is nothing for a live process to compute
+ * that isn't just as correct pre-computed once at commit time. Only the
+ * Modal corpus explorer and the Tavily web-search function remain live
+ * services, because they answer arbitrary queries a static file can't.
  */
 
 import { SearchResponse, WebSearchResponse, EventsResponse } from '@/types';
 
-// In a production build, an unset VITE_API_URL must NOT silently fall back to
-// localhost — that would fetch a URL that can never resolve for a real visitor
-// and (worse) could same-origin-relative-POST somewhere unexpected. Only dev
-// builds get the localhost convenience default. `import.meta.env.X` is accessed
-// directly (not via an intermediate variable) so Vite statically replaces each
-// property at build time and the unreachable dev-only branch is dead-code
-// eliminated from the production bundle.
-const API_URL: string =
-  (import.meta as any).env?.VITE_API_URL ??
-  ((import.meta as any).env?.PROD ? '' : 'http://localhost:8000');
+const STATIC_API_BASE = '/data-api';
 const MODAL_SEARCH_URL: string = (import.meta as any).env?.VITE_MODAL_SEARCH_URL ?? '';
 
-export const API_CONFIGURED = API_URL !== '';
 export const MODAL_CONFIGURED = MODAL_SEARCH_URL !== '';
 
 const TIMEOUT_MS = 10_000;
@@ -48,49 +45,26 @@ async function fetchJSON<T = any>(url: string, init?: RequestInit, timeoutMs: nu
   }
 }
 
-function requireApiConfigured() {
-  if (!API_CONFIGURED) {
-    throw new Error('Results API not configured (VITE_API_URL missing)');
-  }
-}
+export const fetchDidResults = (launch: string) =>
+  fetchJSON(`${STATIC_API_BASE}/results/did/${launch}.json`);
 
-export const fetchDidResults = (launch: string) => {
-  requireApiConfigured();
-  return fetchJSON(`${API_URL}/api/results/did/${launch}`);
-};
+export const fetchCausalImpactResults = (launch: string) =>
+  fetchJSON(`${STATIC_API_BASE}/results/causal-impact/${launch}.json`);
 
-export const fetchCausalImpactResults = (launch: string) => {
-  requireApiConfigured();
-  return fetchJSON(`${API_URL}/api/results/causal-impact/${launch}`);
-};
+export const fetchSyntheticControlResults = (launch: string) =>
+  fetchJSON(`${STATIC_API_BASE}/results/synthetic-control/${launch}.json`);
 
-export const fetchSyntheticControlResults = (launch: string) => {
-  requireApiConfigured();
-  return fetchJSON(`${API_URL}/api/results/synthetic-control/${launch}`);
-};
+export const fetchSignal = (product: string, signal: string) =>
+  fetchJSON(`${STATIC_API_BASE}/signals/${product}/${signal}.json`);
 
-export const fetchSignal = (product: string, signal: string) => {
-  requireApiConfigured();
-  return fetchJSON(`${API_URL}/api/signals/${product}/${signal}`);
-};
-
-export const fetchSummary = () => {
-  requireApiConfigured();
-  return fetchJSON(`${API_URL}/api/summary`);
-};
+export const fetchSummary = () => fetchJSON(`${STATIC_API_BASE}/summary.json`);
 
 /** Every configured launch event (real + dataless stubs), with a per-method
  * availability flag. Fetched once on mount by the DiD/CausalImpact/SyntheticControl
- * pages to build each page's launch dropdown -- see /api/events in api/main.py. */
-export const fetchEvents = (): Promise<EventsResponse> => {
-  requireApiConfigured();
-  return fetchJSON(`${API_URL}/api/events`);
-};
-
-export const fetchHealth = () => {
-  requireApiConfigured();
-  return fetchJSON(`${API_URL}/api/health`);
-};
+ * pages to build each page's launch dropdown -- pre-rendered from /api/events'
+ * exact logic, see scripts/build_static_api.py. */
+export const fetchEvents = (): Promise<EventsResponse> =>
+  fetchJSON(`${STATIC_API_BASE}/events.json`);
 
 export const searchCorpus = (query: string, filters: Record<string, string | null>): Promise<SearchResponse> => {
   if (!MODAL_CONFIGURED) {

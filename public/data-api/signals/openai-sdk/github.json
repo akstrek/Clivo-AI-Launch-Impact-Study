@@ -1,0 +1,433 @@
+{
+  "product": "openai-sdk",
+  "signal": "github",
+  "term": "openai/openai-python",
+  "launch_date": "2025-08-07",
+  "series": [
+    {
+      "week": "2024-12-30",
+      "forks_added": 13,
+      "event": null
+    },
+    {
+      "week": "2025-01-06",
+      "forks_added": 27,
+      "event": null
+    },
+    {
+      "week": "2025-01-13",
+      "forks_added": 20,
+      "event": null
+    },
+    {
+      "week": "2025-01-20",
+      "forks_added": 37,
+      "event": null
+    },
+    {
+      "week": "2025-01-27",
+      "forks_added": 33,
+      "event": null
+    },
+    {
+      "week": "2025-02-03",
+      "forks_added": 34,
+      "event": null
+    },
+    {
+      "week": "2025-02-10",
+      "forks_added": 33,
+      "event": null
+    },
+    {
+      "week": "2025-02-17",
+      "forks_added": 33,
+      "event": null
+    },
+    {
+      "week": "2025-02-24",
+      "forks_added": 30,
+      "event": null
+    },
+    {
+      "week": "2025-03-03",
+      "forks_added": 29,
+      "event": null
+    },
+    {
+      "week": "2025-03-10",
+      "forks_added": 71,
+      "event": null
+    },
+    {
+      "week": "2025-03-17",
+      "forks_added": 23,
+      "event": null
+    },
+    {
+      "week": "2025-03-24",
+      "forks_added": 23,
+      "event": null
+    },
+    {
+      "week": "2025-03-31",
+      "forks_added": 22,
+      "event": null
+    },
+    {
+      "week": "2025-04-07",
+      "forks_added": 19,
+      "event": null
+    },
+    {
+      "week": "2025-04-14",
+      "forks_added": 22,
+      "event": null
+    },
+    {
+      "week": "2025-04-21",
+      "forks_added": 17,
+      "event": null
+    },
+    {
+      "week": "2025-04-28",
+      "forks_added": 22,
+      "event": null
+    },
+    {
+      "week": "2025-05-05",
+      "forks_added": 32,
+      "event": null
+    },
+    {
+      "week": "2025-05-12",
+      "forks_added": 18,
+      "event": null
+    },
+    {
+      "week": "2025-05-19",
+      "forks_added": 18,
+      "event": null
+    },
+    {
+      "week": "2025-05-26",
+      "forks_added": 23,
+      "event": null
+    },
+    {
+      "week": "2025-06-02",
+      "forks_added": 16,
+      "event": null
+    },
+    {
+      "week": "2025-06-09",
+      "forks_added": 17,
+      "event": null
+    },
+    {
+      "week": "2025-06-16",
+      "forks_added": 25,
+      "event": null
+    },
+    {
+      "week": "2025-06-23",
+      "forks_added": 20,
+      "event": null
+    },
+    {
+      "week": "2025-06-30",
+      "forks_added": 16,
+      "event": null
+    },
+    {
+      "week": "2025-07-07",
+      "forks_added": 19,
+      "event": null
+    },
+    {
+      "week": "2025-07-14",
+      "forks_added": 21,
+      "event": "pre_launch_4w"
+    },
+    {
+      "week": "2025-07-21",
+      "forks_added": 18,
+      "event": "pre_launch_3w"
+    },
+    {
+      "week": "2025-07-28",
+      "forks_added": 17,
+      "event": "pre_launch_2w"
+    },
+    {
+      "week": "2025-08-04",
+      "forks_added": 60,
+      "event": "pre_launch_1w"
+    },
+    {
+      "week": "2025-08-11",
+      "forks_added": 22,
+      "event": "launch_week"
+    },
+    {
+      "week": "2025-08-18",
+      "forks_added": 24,
+      "event": "post_launch_2w"
+    },
+    {
+      "week": "2025-08-25",
+      "forks_added": 25,
+      "event": "post_launch_3w"
+    },
+    {
+      "week": "2025-09-01",
+      "forks_added": 18,
+      "event": "post_launch_4w"
+    },
+    {
+      "week": "2025-09-08",
+      "forks_added": 18,
+      "event": "post_launch_5w"
+    },
+    {
+      "week": "2025-09-15",
+      "forks_added": 22,
+      "event": "post_launch_6w"
+    },
+    {
+      "week": "2025-09-22",
+      "forks_added": 13,
+      "event": "post_launch_7w"
+    },
+    {
+      "week": "2025-09-29",
+      "forks_added": 20,
+      "event": "post_launch_8w"
+    },
+    {
+      "week": "2025-10-06",
+      "forks_added": 31,
+      "event": "post_launch_9w"
+    },
+    {
+      "week": "2025-10-13",
+      "forks_added": 21,
+      "event": "post_launch_10w"
+    },
+    {
+      "week": "2025-10-20",
+      "forks_added": 19,
+      "event": "post_launch_11w"
+    },
+    {
+      "week": "2025-10-27",
+      "forks_added": 34,
+      "event": "post_launch_12w"
+    },
+    {
+      "week": "2025-11-03",
+      "forks_added": 20,
+      "event": null
+    },
+    {
+      "week": "2025-11-10",
+      "forks_added": 14,
+      "event": null
+    },
+    {
+      "week": "2025-11-17",
+      "forks_added": 9,
+      "event": null
+    },
+    {
+      "week": "2025-11-24",
+      "forks_added": 17,
+      "event": null
+    },
+    {
+      "week": "2025-12-01",
+      "forks_added": 13,
+      "event": null
+    },
+    {
+      "week": "2025-12-08",
+      "forks_added": 12,
+      "event": null
+    },
+    {
+      "week": "2025-12-15",
+      "forks_added": 16,
+      "event": null
+    },
+    {
+      "week": "2025-12-22",
+      "forks_added": 18,
+      "event": null
+    },
+    {
+      "week": "2025-12-29",
+      "forks_added": 7,
+      "event": null
+    },
+    {
+      "week": "2026-01-05",
+      "forks_added": 12,
+      "event": null
+    },
+    {
+      "week": "2026-01-12",
+      "forks_added": 16,
+      "event": null
+    },
+    {
+      "week": "2026-01-19",
+      "forks_added": 15,
+      "event": null
+    },
+    {
+      "week": "2026-01-26",
+      "forks_added": 14,
+      "event": null
+    },
+    {
+      "week": "2026-02-02",
+      "forks_added": 27,
+      "event": null
+    },
+    {
+      "week": "2026-02-09",
+      "forks_added": 23,
+      "event": null
+    },
+    {
+      "week": "2026-02-16",
+      "forks_added": 18,
+      "event": null
+    },
+    {
+      "week": "2026-02-23",
+      "forks_added": 16,
+      "event": null
+    },
+    {
+      "week": "2026-03-02",
+      "forks_added": 26,
+      "event": null
+    },
+    {
+      "week": "2026-03-09",
+      "forks_added": 48,
+      "event": null
+    },
+    {
+      "week": "2026-03-16",
+      "forks_added": 17,
+      "event": null
+    },
+    {
+      "week": "2026-03-23",
+      "forks_added": 23,
+      "event": null
+    },
+    {
+      "week": "2026-03-30",
+      "forks_added": 23,
+      "event": null
+    },
+    {
+      "week": "2026-04-06",
+      "forks_added": 24,
+      "event": null
+    },
+    {
+      "week": "2026-04-13",
+      "forks_added": 28,
+      "event": null
+    },
+    {
+      "week": "2026-04-20",
+      "forks_added": 20,
+      "event": null
+    },
+    {
+      "week": "2026-04-27",
+      "forks_added": 23,
+      "event": null
+    },
+    {
+      "week": "2026-05-04",
+      "forks_added": 18,
+      "event": null
+    },
+    {
+      "week": "2026-05-11",
+      "forks_added": 12,
+      "event": null
+    },
+    {
+      "week": "2026-05-18",
+      "forks_added": 19,
+      "event": null
+    },
+    {
+      "week": "2026-05-25",
+      "forks_added": 21,
+      "event": null
+    },
+    {
+      "week": "2026-06-01",
+      "forks_added": 24,
+      "event": null
+    },
+    {
+      "week": "2026-06-08",
+      "forks_added": 16,
+      "event": null
+    },
+    {
+      "week": "2026-06-15",
+      "forks_added": 18,
+      "event": null
+    },
+    {
+      "week": "2026-06-22",
+      "forks_added": 13,
+      "event": null
+    },
+    {
+      "week": "2026-06-29",
+      "forks_added": 17,
+      "event": null
+    },
+    {
+      "week": "2026-07-06",
+      "forks_added": 166,
+      "event": null
+    },
+    {
+      "week": "2026-07-13",
+      "forks_added": 11,
+      "event": null
+    },
+    {
+      "week": "2026-07-20",
+      "forks_added": 0,
+      "event": null
+    },
+    {
+      "week": "2026-07-27",
+      "forks_added": 0,
+      "event": null
+    },
+    {
+      "week": "2026-08-03",
+      "forks_added": 0,
+      "event": null
+    },
+    {
+      "week": "2026-08-10",
+      "forks_added": 0,
+      "event": null
+    }
+  ]
+}

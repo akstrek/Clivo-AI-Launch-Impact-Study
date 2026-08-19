@@ -3,8 +3,10 @@ tests/test_api.py
 ------------------
 FastAPI route tests using TestClient(app), exercised against the REAL
 committed data/ files (no mocking) -- this doubles as a data-presence gate:
-if a Railway deploy is missing a results JSON or a signal CSV, these tests
-fail the same way the live API would.
+if a results JSON or a signal CSV goes missing from the repo, these tests
+fail the same way api/main.py's routes would (still used locally and by
+Launchpad; the deployed public site instead reads pre-rendered static JSON,
+see scripts/build_static_api.py).
 
 The /api/query tests are guarded: on the dev machine, the sibling
 `../lightrag-corpus` repo exists and api.main imports it at module load time,

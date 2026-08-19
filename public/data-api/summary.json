@@ -1,0 +1,57 @@
+{
+  "generated_at": "2026-08-19T12:24:21.544698+00:00",
+  "n_launches": 3,
+  "launches": [
+    {
+      "launch": "Gemini 3 Pro",
+      "launch_date": "2025-11-18",
+      "method": "Synthetic Control",
+      "signal": "HN Posts",
+      "metric": "posts/week",
+      "lift": 18.83,
+      "ci_95": null,
+      "p_value": 0.2,
+      "significant": false,
+      "durable": false,
+      "verdict": "suggestive",
+      "mspe_pass": false,
+      "rank_by_lift": 1,
+      "rank_by_durability": 2
+    },
+    {
+      "launch": "GPT-5",
+      "launch_date": "2025-08-07",
+      "method": "CausalImpact (First-Diff OLS)",
+      "signal": "Google Trends interest",
+      "metric": "index points (0-100)",
+      "lift": -14.27,
+      "ci_95": [
+        -36.2,
+        7.34
+      ],
+      "p_value": null,
+      "significant": false,
+      "durable": false,
+      "model_quality_pass": false,
+      "rank_by_lift": 2,
+      "rank_by_durability": 3
+    },
+    {
+      "launch": "Claude Opus 4",
+      "launch_date": "2025-05-22",
+      "method": "DiD",
+      "signal": "GitHub Forks",
+      "metric": "forks_added/week",
+      "lift": 4.82,
+      "ci_95": [
+        2.78,
+        6.86
+      ],
+      "p_value": 0.0,
+      "significant": true,
+      "durable": true,
+      "rank_by_lift": 3,
+      "rank_by_durability": 1
+    }
+  ]
+}

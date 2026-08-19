@@ -1,21 +1,21 @@
 import { useEffect, useState } from 'react';
-import { fetchHealth, API_CONFIGURED } from '@/lib/api';
+import { fetchEvents } from '@/lib/api';
 
 const POLL_INTERVAL_MS = 30_000;
 
+// Results/signals/events are pre-rendered static JSON (see
+// scripts/build_static_api.py), not a live backend -- there is no process to
+// health-check. This instead confirms the static data actually deployed
+// alongside the app bundle, which is the one way that data can still go
+// missing (e.g. public/data-api/ excluded from a deploy).
 const StatusIndicator = () => {
   const [isLive, setIsLive] = useState(false);
 
   useEffect(() => {
-    if (!API_CONFIGURED) {
-      setIsLive(false);
-      return;
-    }
-
     let cancelled = false;
 
     const check = () => {
-      fetchHealth()
+      fetchEvents()
         .then(() => { if (!cancelled) setIsLive(true); })
         .catch(() => { if (!cancelled) setIsLive(false); });
     };

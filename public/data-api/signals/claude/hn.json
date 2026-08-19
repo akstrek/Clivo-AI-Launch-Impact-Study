@@ -1,0 +1,428 @@
+{
+  "product": "claude",
+  "signal": "hn",
+  "term": "Claude",
+  "launch_date": "2025-05-22",
+  "series": [
+    {
+      "week": "2025-01-06",
+      "post_count": 25,
+      "event": null
+    },
+    {
+      "week": "2025-01-13",
+      "post_count": 23,
+      "event": null
+    },
+    {
+      "week": "2025-01-20",
+      "post_count": 35,
+      "event": null
+    },
+    {
+      "week": "2025-01-27",
+      "post_count": 28,
+      "event": null
+    },
+    {
+      "week": "2025-02-03",
+      "post_count": 28,
+      "event": null
+    },
+    {
+      "week": "2025-02-10",
+      "post_count": 19,
+      "event": null
+    },
+    {
+      "week": "2025-02-17",
+      "post_count": 20,
+      "event": null
+    },
+    {
+      "week": "2025-02-24",
+      "post_count": 89,
+      "event": null
+    },
+    {
+      "week": "2025-03-03",
+      "post_count": 55,
+      "event": null
+    },
+    {
+      "week": "2025-03-10",
+      "post_count": 62,
+      "event": null
+    },
+    {
+      "week": "2025-03-17",
+      "post_count": 66,
+      "event": null
+    },
+    {
+      "week": "2025-03-24",
+      "post_count": 49,
+      "event": null
+    },
+    {
+      "week": "2025-03-31",
+      "post_count": 53,
+      "event": null
+    },
+    {
+      "week": "2025-04-07",
+      "post_count": 51,
+      "event": null
+    },
+    {
+      "week": "2025-04-14",
+      "post_count": 55,
+      "event": null
+    },
+    {
+      "week": "2025-04-21",
+      "post_count": 46,
+      "event": null
+    },
+    {
+      "week": "2025-04-28",
+      "post_count": 37,
+      "event": "pre_launch_4w"
+    },
+    {
+      "week": "2025-05-05",
+      "post_count": 40,
+      "event": "pre_launch_3w"
+    },
+    {
+      "week": "2025-05-12",
+      "post_count": 51,
+      "event": "pre_launch_2w"
+    },
+    {
+      "week": "2025-05-19",
+      "post_count": 76,
+      "event": "pre_launch_1w"
+    },
+    {
+      "week": "2025-05-26",
+      "post_count": 84,
+      "event": "launch_week"
+    },
+    {
+      "week": "2025-06-02",
+      "post_count": 94,
+      "event": "post_launch_2w"
+    },
+    {
+      "week": "2025-06-09",
+      "post_count": 68,
+      "event": "post_launch_3w"
+    },
+    {
+      "week": "2025-06-16",
+      "post_count": 86,
+      "event": "post_launch_4w"
+    },
+    {
+      "week": "2025-06-23",
+      "post_count": 107,
+      "event": "post_launch_5w"
+    },
+    {
+      "week": "2025-06-30",
+      "post_count": 98,
+      "event": "post_launch_6w"
+    },
+    {
+      "week": "2025-07-07",
+      "post_count": 94,
+      "event": "post_launch_7w"
+    },
+    {
+      "week": "2025-07-14",
+      "post_count": 104,
+      "event": "post_launch_8w"
+    },
+    {
+      "week": "2025-07-21",
+      "post_count": 101,
+      "event": "post_launch_9w"
+    },
+    {
+      "week": "2025-07-28",
+      "post_count": 119,
+      "event": "post_launch_10w"
+    },
+    {
+      "week": "2025-08-04",
+      "post_count": 121,
+      "event": "post_launch_11w"
+    },
+    {
+      "week": "2025-08-11",
+      "post_count": 115,
+      "event": "post_launch_12w"
+    },
+    {
+      "week": "2025-08-18",
+      "post_count": 112,
+      "event": null
+    },
+    {
+      "week": "2025-08-25",
+      "post_count": 120,
+      "event": null
+    },
+    {
+      "week": "2025-09-01",
+      "post_count": 95,
+      "event": null
+    },
+    {
+      "week": "2025-09-08",
+      "post_count": 91,
+      "event": null
+    },
+    {
+      "week": "2025-09-15",
+      "post_count": 73,
+      "event": null
+    },
+    {
+      "week": "2025-09-22",
+      "post_count": 72,
+      "event": null
+    },
+    {
+      "week": "2025-09-29",
+      "post_count": 128,
+      "event": null
+    },
+    {
+      "week": "2025-10-06",
+      "post_count": 97,
+      "event": null
+    },
+    {
+      "week": "2025-10-13",
+      "post_count": 86,
+      "event": null
+    },
+    {
+      "week": "2025-10-20",
+      "post_count": 103,
+      "event": null
+    },
+    {
+      "week": "2025-10-27",
+      "post_count": 99,
+      "event": null
+    },
+    {
+      "week": "2025-11-03",
+      "post_count": 80,
+      "event": null
+    },
+    {
+      "week": "2025-11-10",
+      "post_count": 102,
+      "event": null
+    },
+    {
+      "week": "2025-11-17",
+      "post_count": 78,
+      "event": null
+    },
+    {
+      "week": "2025-11-24",
+      "post_count": 121,
+      "event": null
+    },
+    {
+      "week": "2025-12-01",
+      "post_count": 142,
+      "event": null
+    },
+    {
+      "week": "2025-12-08",
+      "post_count": 121,
+      "event": null
+    },
+    {
+      "week": "2025-12-15",
+      "post_count": 150,
+      "event": null
+    },
+    {
+      "week": "2025-12-22",
+      "post_count": 173,
+      "event": null
+    },
+    {
+      "week": "2025-12-29",
+      "post_count": 172,
+      "event": null
+    },
+    {
+      "week": "2026-01-05",
+      "post_count": 242,
+      "event": null
+    },
+    {
+      "week": "2026-01-12",
+      "post_count": 307,
+      "event": null
+    },
+    {
+      "week": "2026-01-19",
+      "post_count": 301,
+      "event": null
+    },
+    {
+      "week": "2026-01-26",
+      "post_count": 312,
+      "event": null
+    },
+    {
+      "week": "2026-02-02",
+      "post_count": 426,
+      "event": null
+    },
+    {
+      "week": "2026-02-09",
+      "post_count": 387,
+      "event": null
+    },
+    {
+      "week": "2026-02-16",
+      "post_count": 473,
+      "event": null
+    },
+    {
+      "week": "2026-02-23",
+      "post_count": 565,
+      "event": null
+    },
+    {
+      "week": "2026-03-02",
+      "post_count": 573,
+      "event": null
+    },
+    {
+      "week": "2026-03-09",
+      "post_count": 454,
+      "event": null
+    },
+    {
+      "week": "2026-03-16",
+      "post_count": 368,
+      "event": null
+    },
+    {
+      "week": "2026-03-23",
+      "post_count": 341,
+      "event": null
+    },
+    {
+      "week": "2026-03-30",
+      "post_count": 436,
+      "event": null
+    },
+    {
+      "week": "2026-04-06",
+      "post_count": 369,
+      "event": null
+    },
+    {
+      "week": "2026-04-13",
+      "post_count": 392,
+      "event": null
+    },
+    {
+      "week": "2026-04-20",
+      "post_count": 316,
+      "event": null
+    },
+    {
+      "week": "2026-04-27",
+      "post_count": 276,
+      "event": null
+    },
+    {
+      "week": "2026-05-04",
+      "post_count": 230,
+      "event": null
+    },
+    {
+      "week": "2026-05-11",
+      "post_count": 269,
+      "event": null
+    },
+    {
+      "week": "2026-05-18",
+      "post_count": 209,
+      "event": null
+    },
+    {
+      "week": "2026-05-25",
+      "post_count": 217,
+      "event": null
+    },
+    {
+      "week": "2026-06-01",
+      "post_count": 202,
+      "event": null
+    },
+    {
+      "week": "2026-06-08",
+      "post_count": 290,
+      "event": null
+    },
+    {
+      "week": "2026-06-15",
+      "post_count": 267,
+      "event": null
+    },
+    {
+      "week": "2026-06-22",
+      "post_count": 220,
+      "event": null
+    },
+    {
+      "week": "2026-06-29",
+      "post_count": 294,
+      "event": null
+    },
+    {
+      "week": "2026-07-06",
+      "post_count": 234,
+      "event": null
+    },
+    {
+      "week": "2026-07-13",
+      "post_count": 232,
+      "event": null
+    },
+    {
+      "week": "2026-07-20",
+      "post_count": 259,
+      "event": null
+    },
+    {
+      "week": "2026-07-27",
+      "post_count": 228,
+      "event": null
+    },
+    {
+      "week": "2026-08-03",
+      "post_count": 202,
+      "event": null
+    },
+    {
+      "week": "2026-08-10",
+      "post_count": 207,
+      "event": null
+    }
+  ]
+}
