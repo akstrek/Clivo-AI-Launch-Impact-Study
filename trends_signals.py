@@ -77,43 +77,48 @@ def fetch_trends(terms: list[str], timeframe: str) -> pd.DataFrame:
 # Main
 # ---------------------------------------------------------------------------
 
-print(f"Fetching Google Trends for: {TERMS}")
-print(f"Timeframe: {TIMEFRAME}\n")
+def main():
+    print(f"Fetching Google Trends for: {TERMS}")
+    print(f"Timeframe: {TIMEFRAME}\n")
 
-raw = fetch_trends(TERMS, TIMEFRAME)
+    raw = fetch_trends(TERMS, TIMEFRAME)
 
-# Drop the 'isPartial' column Google sometimes appends
-if "isPartial" in raw.columns:
-    raw = raw.drop(columns=["isPartial"])
+    # Drop the 'isPartial' column Google sometimes appends
+    if "isPartial" in raw.columns:
+        raw = raw.drop(columns=["isPartial"])
 
-# Pivot to long format
-df_long = (
-    raw
-    .reset_index()
-    .rename(columns={"date": "week"})
-    .melt(id_vars="week", var_name="term", value_name="interest")
-)
+    # Pivot to long format
+    df_long = (
+        raw
+        .reset_index()
+        .rename(columns={"date": "week"})
+        .melt(id_vars="week", var_name="term", value_name="interest")
+    )
 
-df_long["week"] = pd.to_datetime(df_long["week"]).dt.strftime("%Y-%m-%d")
-df_long = df_long.sort_values(["term", "week"]).reset_index(drop=True)
+    df_long["week"] = pd.to_datetime(df_long["week"]).dt.strftime("%Y-%m-%d")
+    df_long = df_long.sort_values(["term", "week"]).reset_index(drop=True)
 
-# Save full history (pre-2025 rows useful for pre-trend diagnostics)
-out_path = config.DATA_DIR / "trends.csv"
-df_long.to_csv(out_path, index=False)
+    # Save full history (pre-2025 rows useful for pre-trend diagnostics)
+    out_path = config.DATA_DIR / "trends.csv"
+    df_long.to_csv(out_path, index=False)
 
-# ---------------------------------------------------------------------------
-# Summary (2025+ only for the target analysis window)
-# ---------------------------------------------------------------------------
+    # -----------------------------------------------------------------------
+    # Summary (2025+ only for the target analysis window)
+    # -----------------------------------------------------------------------
 
-df_2025 = df_long[df_long["week"] >= "2025-01-01"]
+    df_2025 = df_long[df_long["week"] >= "2025-01-01"]
 
-print(f"Saved → {out_path}")
-print(f"Shape (full history) : {df_long.shape}")
-print(f"Shape (2025–today)   : {df_2025.shape}")
-print(f"\nColumn dtypes:\n{df_long.dtypes.to_string()}")
-print(f"\nWeek range (full)    : {df_long['week'].min()} → {df_long['week'].max()}")
-print(f"Week range (2025+)   : {df_2025['week'].min()} → {df_2025['week'].max()}")
-print(f"Unique weeks (2025+) : {df_2025['week'].nunique()}")
-print(f"\nMean interest by term (2025–today):")
-print(df_2025.groupby("term")["interest"].mean().round(1).to_string())
-print(f"\nSample rows:\n{df_2025.head(9).to_string(index=False)}")
+    print(f"Saved → {out_path}")
+    print(f"Shape (full history) : {df_long.shape}")
+    print(f"Shape (2025–today)   : {df_2025.shape}")
+    print(f"\nColumn dtypes:\n{df_long.dtypes.to_string()}")
+    print(f"\nWeek range (full)    : {df_long['week'].min()} → {df_long['week'].max()}")
+    print(f"Week range (2025+)   : {df_2025['week'].min()} → {df_2025['week'].max()}")
+    print(f"Unique weeks (2025+) : {df_2025['week'].nunique()}")
+    print(f"\nMean interest by term (2025–today):")
+    print(df_2025.groupby("term")["interest"].mean().round(1).to_string())
+    print(f"\nSample rows:\n{df_2025.head(9).to_string(index=False)}")
+
+
+if __name__ == "__main__":
+    main()

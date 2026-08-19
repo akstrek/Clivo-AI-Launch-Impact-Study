@@ -13,6 +13,11 @@ __pycache__/
 .claude/
 supabase/.temp/
 
+# Launchpad job staging dirs (see launchpad.py) -- transient, per-job-id
+# working copies, never meant to be committed.
+data/_pending/
+plots/_pending/
+
 # Scratch/planning docs stay local only -- README.md is the one markdown
 # file that's actually part of the shipped repo (portfolio-facing).
 *.md

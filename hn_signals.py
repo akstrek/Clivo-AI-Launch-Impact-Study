@@ -94,44 +94,49 @@ def fetch_count(term: str, week_start: datetime, week_end: datetime) -> int:
 # Main
 # ---------------------------------------------------------------------------
 
-weeks = mondays_between(START_DATE, END_DATE)
-print(f"Terms  : {TERMS}")
-print(f"Weeks  : {len(weeks)}  ({weeks[0].date()} → {weeks[-1].date()})")
-print(f"Total API calls: {len(TERMS) * len(weeks)}\n")
+def main():
+    weeks = mondays_between(START_DATE, END_DATE)
+    print(f"Terms  : {TERMS}")
+    print(f"Weeks  : {len(weeks)}  ({weeks[0].date()} → {weeks[-1].date()})")
+    print(f"Total API calls: {len(TERMS) * len(weeks)}\n")
 
-rows = []
-for term in TERMS:
-    print(f"Fetching '{term}' …", end=" ", flush=True)
-    for week_start in weeks:
-        week_end = week_start + timedelta(weeks=1)
-        count = fetch_count(term, week_start, week_end)
-        rows.append({
-            "week":       week_start.strftime("%Y-%m-%d"),
-            "term":       term,
-            "post_count": count,
-        })
-        time.sleep(SLEEP_BETWEEN_CALLS)
-    print("done")
+    rows = []
+    for term in TERMS:
+        print(f"Fetching '{term}' …", end=" ", flush=True)
+        for week_start in weeks:
+            week_end = week_start + timedelta(weeks=1)
+            count = fetch_count(term, week_start, week_end)
+            rows.append({
+                "week":       week_start.strftime("%Y-%m-%d"),
+                "term":       term,
+                "post_count": count,
+            })
+            time.sleep(SLEEP_BETWEEN_CALLS)
+        print("done")
 
-# ---------------------------------------------------------------------------
-# Save
-# ---------------------------------------------------------------------------
+    # -----------------------------------------------------------------------
+    # Save
+    # -----------------------------------------------------------------------
 
-df = pd.DataFrame(rows)
-out_path = config.DATA_DIR / "hn.csv"
-df.to_csv(out_path, index=False)
+    df = pd.DataFrame(rows)
+    out_path = config.DATA_DIR / "hn.csv"
+    df.to_csv(out_path, index=False)
 
-df_clean = df[df["post_count"] >= 0]   # exclude -1 sentinels for summary stats
-missing = (df["post_count"] == -1).sum()
+    df_clean = df[df["post_count"] >= 0]   # exclude -1 sentinels for summary stats
+    missing = (df["post_count"] == -1).sum()
 
-print(f"\nSaved → {out_path}")
-print(f"Shape         : {df.shape}")
-print(f"Missing weeks : {missing}")
-print(f"\nColumn dtypes:\n{df.dtypes.to_string()}")
-print(f"\nWeek range    : {df['week'].min()} → {df['week'].max()}")
-print(f"Unique weeks  : {df['week'].nunique()}")
-print(f"\nMean weekly post count by term:")
-print(df_clean.groupby("term")["post_count"].mean().round(1).sort_values(ascending=False).to_string())
-print(f"\nTotal posts counted by term:")
-print(df_clean.groupby("term")["post_count"].sum().sort_values(ascending=False).to_string())
-print(f"\nSample rows:\n{df.head(12).to_string(index=False)}")
+    print(f"\nSaved → {out_path}")
+    print(f"Shape         : {df.shape}")
+    print(f"Missing weeks : {missing}")
+    print(f"\nColumn dtypes:\n{df.dtypes.to_string()}")
+    print(f"\nWeek range    : {df['week'].min()} → {df['week'].max()}")
+    print(f"Unique weeks  : {df['week'].nunique()}")
+    print(f"\nMean weekly post count by term:")
+    print(df_clean.groupby("term")["post_count"].mean().round(1).sort_values(ascending=False).to_string())
+    print(f"\nTotal posts counted by term:")
+    print(df_clean.groupby("term")["post_count"].sum().sort_values(ascending=False).to_string())
+    print(f"\nSample rows:\n{df.head(12).to_string(index=False)}")
+
+
+if __name__ == "__main__":
+    main()

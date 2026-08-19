@@ -222,46 +222,51 @@ def week_monday(year: int, week: int) -> str:
 # Main
 # ---------------------------------------------------------------------------
 
-rows = []
+def main():
+    rows = []
 
-for owner, repo in REPOS:
-    label = f"{owner}/{repo}"
-    print(f"\n{label}")
-    try:
-        n_forks = repo_meta(owner, repo)
-        print(f"  total forks={n_forks:,}")
+    for owner, repo in REPOS:
+        label = f"{owner}/{repo}"
+        print(f"\n{label}")
+        try:
+            n_forks = repo_meta(owner, repo)
+            print(f"  total forks={n_forks:,}")
 
-        print("  fetching weekly forks …")
-        fork_wk = collect_weekly(owner, repo, n_forks)
-        n_active = sum(1 for v in fork_wk.values() if v > 0)
-        print(f"    {len(fork_wk)} weeks covered, {n_active} with fork activity")
+            print("  fetching weekly forks …")
+            fork_wk = collect_weekly(owner, repo, n_forks)
+            n_active = sum(1 for v in fork_wk.values() if v > 0)
+            print(f"    {len(fork_wk)} weeks covered, {n_active} with fork activity")
 
-        for yw in sorted(fork_wk):
-            rows.append({
-                "week":        week_monday(*yw),
-                "repo":        label,
-                "forks_added": fork_wk[yw],
-            })
+            for yw in sorted(fork_wk):
+                rows.append({
+                    "week":        week_monday(*yw),
+                    "repo":        label,
+                    "forks_added": fork_wk[yw],
+                })
 
-    except Exception as exc:
-        print(f"  SKIP ({exc})")
+        except Exception as exc:
+            print(f"  SKIP ({exc})")
 
-    time.sleep(SLEEP_BETWEEN_REPOS)
+        time.sleep(SLEEP_BETWEEN_REPOS)
 
-# ---------------------------------------------------------------------------
-# Save
-# ---------------------------------------------------------------------------
+    # -----------------------------------------------------------------------
+    # Save
+    # -----------------------------------------------------------------------
 
-df = pd.DataFrame(rows)
-out_path = config.DATA_DIR / "github.csv"
-df.to_csv(out_path, index=False)
+    df = pd.DataFrame(rows)
+    out_path = config.DATA_DIR / "github.csv"
+    df.to_csv(out_path, index=False)
 
-print(f"\n{'='*50}")
-print(f"Saved → {out_path}")
-print(f"Shape : {df.shape}")
-print(f"\nColumn dtypes:\n{df.dtypes.to_string()}")
-print(f"\nFirst 10 rows:\n{df.head(10).to_string()}")
-print(f"\nTotal forks added per repo (2025–today):")
-print(df.groupby("repo")["forks_added"].sum().sort_values(ascending=False).to_string())
-print(f"\nWeek range: {df['week'].min()} → {df['week'].max()}")
-print(f"Unique weeks: {df['week'].nunique()}")
+    print(f"\n{'='*50}")
+    print(f"Saved → {out_path}")
+    print(f"Shape : {df.shape}")
+    print(f"\nColumn dtypes:\n{df.dtypes.to_string()}")
+    print(f"\nFirst 10 rows:\n{df.head(10).to_string()}")
+    print(f"\nTotal forks added per repo (2025–today):")
+    print(df.groupby("repo")["forks_added"].sum().sort_values(ascending=False).to_string())
+    print(f"\nWeek range: {df['week'].min()} → {df['week'].max()}")
+    print(f"Unique weeks: {df['week'].nunique()}")
+
+
+if __name__ == "__main__":
+    main()

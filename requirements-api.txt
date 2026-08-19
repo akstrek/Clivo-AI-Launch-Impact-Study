@@ -1,18 +1,25 @@
 # requirements-api.txt
 # ---------------------
-# Trimmed dependency set for the Railway production deploy of the FastAPI
-# backend (api/main.py) and the three causal-analysis scripts it serves
-# results from (did.py, causal_impact.py, synthetic_control.py).
+# Trimmed dependency set for running the FastAPI backend (api/main.py) and
+# the three causal-analysis scripts it serves results from (did.py,
+# causal_impact.py, synthetic_control.py) locally. The deployed public site
+# no longer runs this backend at all -- results/signals/events/summary are
+# pre-rendered static JSON (see scripts/build_static_api.py); api/main.py is
+# now only for local development and Launchpad's admin routes.
 #
 # requirements.txt is a ~118-line Windows pip freeze that also covers
 # LightRAG ingestion, Modal, and Supabase tooling used for local
 # development/data collection -- none of which api/main.py imports at
-# request-serving time. Installing the full freeze on Railway only costs
-# build time/image size; this file is the leaner alternative, verified via
+# request-serving time. This file is the leaner alternative, verified via
 # a fresh-venv smoke test (see PLAN-config-consolidation.md Step 5).
 #
 # Versions pinned to match requirements.txt exactly, as of this file's
 # creation -- keep the two in sync when bumping either.
+#
+# requests and pytrends were added when the admin Launchpad router
+# (api/launchpad_routes.py) started mounting into this app -- it
+# transitively imports launchpad.py, which imports github_signals.py/
+# trends_signals.py/hn_signals.py.
 fastapi==0.136.1
 uvicorn==0.46.0
 pandas==2.3.3
@@ -21,3 +28,5 @@ statsmodels==0.14.6
 scipy==1.17.1
 matplotlib==3.10.9
 pydantic==2.13.3
+requests==2.33.1
+pytrends==4.9.2

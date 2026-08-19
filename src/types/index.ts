@@ -263,3 +263,112 @@ export interface WebSearchResponse {
   query: string;
   results: WebSearchResultItem[];
 }
+
+// ---------------------------------------------------------------------------
+// Launchpad (Stage 3 admin console) — matches launchpad.py's JobStore job
+// dict exactly (see JobStore.create_job for the authoritative shape) and
+// api/launchpad_routes.py's request/response bodies. These are ADMIN-only
+// endpoints, gated by the X-Launchpad-Key header — see src/lib/launchpadApi.ts.
+// ---------------------------------------------------------------------------
+
+/** `job.candidate` — the human-supplied onboarding input, plus the derived slug. */
+export interface LaunchpadCandidate {
+  slug: string;
+  name: string | null;
+  date: string | null;
+  github_repo: string | null;
+  trends_term: string | null;
+  hn_term: string | null;
+}
+
+/** One entry of `job.log`, oldest first. */
+export interface LaunchpadLogEntry {
+  ts: string;
+  step: string;
+  level: 'info' | 'warning' | 'error';
+  detail: string;
+}
+
+/** One entry of `job.sources.{github,trends,hn}`. */
+export interface LaunchpadSourceStatus {
+  supplied: string | null;
+  probe_passed: boolean | null;
+  reason: string | null;
+  collected: boolean;
+  collect_reason: string | null;
+}
+
+export type LaunchpadMethodKey = 'did' | 'causal-impact' | 'synthetic-control';
+
+/** One entry of `job.per_method`. `result` reuses the same result shapes the
+ * public results pages already consume (per-method key indicates which). */
+export interface LaunchpadMethodStatus {
+  available: boolean | null;
+  reason: string | null;
+  result: DidResult | CausalImpactResult | SyntheticControlResult | null;
+}
+
+/** One candidate row within `job.selection.{sc_donors,ci_covariates,did_control}.candidates`.
+ * Fields are a union of what each pool actually populates:
+ *  - sc_donors:     z_score, pre_mean, post_mean
+ *  - ci_covariates: z_score only (always `included: true` server-side — Trends
+ *                    co-normalization means every term's own launch registers
+ *                    as a deviation, see donor_pool_caveat)
+ *  - did_control:   parallel_trends_p, pass
+ * `included` on this candidate object is the AUDIT's own informational flag,
+ * not necessarily the operator's live selection — compare against
+ * `selected`/`selected` array on the parent object for the actual pick. */
+export interface LaunchpadSelectionCandidate {
+  name: string;
+  z_score?: number | null;
+  pre_mean?: number | null;
+  post_mean?: number | null;
+  parallel_trends_p?: number | null;
+  pass?: boolean | null;
+  included: boolean;
+  reason?: string | null;
+}
+
+/** `job.selection` — the full audited candidate pool per method, plus the
+ * auto-selected (or override-applied) picks actually used for precompute. */
+export interface LaunchpadSelection {
+  sc_donors: { selected: string[]; candidates: LaunchpadSelectionCandidate[] };
+  ci_covariates: { selected: string[]; candidates: LaunchpadSelectionCandidate[] };
+  did_control: { selected: string | null; candidates: LaunchpadSelectionCandidate[] };
+}
+
+export type LaunchpadJobStatus =
+  | 'queued' | 'probing' | 'collecting_github' | 'collecting_trends' | 'collecting_hn'
+  | 'auditing' | 'selecting' | 'precomputing' | 'awaiting_review'
+  | 'publishing' | 'published' | 'rejected' | 'unpublished' | 'failed';
+
+/** Full job dict, as returned by every /api/launchpad/events* route (see
+ * launchpad.py's JobStore.create_job for the authoritative shape). */
+export interface LaunchpadJob {
+  job_id: string;
+  status: LaunchpadJobStatus;
+  auto_publish: boolean;
+  created_at: string;
+  candidate: LaunchpadCandidate;
+  log: LaunchpadLogEntry[];
+  sources: {
+    github: LaunchpadSourceStatus;
+    trends: LaunchpadSourceStatus;
+    hn: LaunchpadSourceStatus;
+  };
+  per_method: Record<LaunchpadMethodKey, LaunchpadMethodStatus>;
+  selection: LaunchpadSelection;
+  staging_dir: { data: string | null; plots: string | null };
+  registry_written: boolean;
+  /** Only present once a job has hit an unrecoverable error (probing's early
+   * validation failure, or run_pipeline()'s catch-all). */
+  failure?: { step: string; error: string } | null;
+}
+
+/** Body of POST /api/launchpad/events/{job_id}/override — matches events.json's
+ * own `overrides` block. Any subset of the three keys may be present. */
+export interface LaunchpadOverrides {
+  synthetic_control?: { donors: string[] };
+  causal_impact?: { covariates: string[] };
+  did?: { control: string };
+}

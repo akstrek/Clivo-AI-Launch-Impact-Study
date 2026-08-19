@@ -206,11 +206,22 @@ def simulate_effect_ci(model, exog_post_df, covar_names, last_pre, actual, rng, 
     }
 
 
-def run(launch_slug: str = "gpt-5", data_dir=DATA_DIR, plots_dir=PLOTS_DIR) -> dict:
+def run(launch_slug: str = "gpt-5", data_dir=DATA_DIR, plots_dir=PLOTS_DIR,
+        covariates: list[str] | None = None) -> dict:
+    """`covariates`: optional override for the covariate list, defaulting to
+    "every other launch's own treated term" (today's derivation from
+    config.CI_TREATED_BY_LAUNCH) when not supplied. Exists for the admin
+    onboarding pipeline, which may pass a caller-supplied covariate list
+    (from events.json's `overrides.causal_impact.covariates` key) instead of
+    the registry-derived default -- every existing call site (the __main__
+    precompute loop, tests, api/main.py) omits it and gets today's behavior
+    unchanged.
+    """
     os.makedirs(plots_dir, exist_ok=True)
 
-    treated      = config.CI_TREATED_BY_LAUNCH[launch_slug]
-    covariates   = [v for k, v in config.CI_TREATED_BY_LAUNCH.items() if k != launch_slug]
+    treated             = config.CI_TREATED_BY_LAUNCH[launch_slug]
+    default_covariates  = [v for k, v in config.CI_TREATED_BY_LAUNCH.items() if k != launch_slug]
+    covariates          = covariates if covariates is not None else default_covariates
     launch_name  = config.LAUNCHES[launch_slug]["name"]
     launch_date  = pd.Timestamp(config.launch_date(launch_slug))
     launch_month = launch_date.replace(day=1)

@@ -140,7 +140,15 @@ def check_parallel_trends(panel: pd.DataFrame) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def run(launch_slug: str = "claude-opus-4", data_dir=DATA_DIR, plots_dir=PLOTS_DIR) -> dict:
+def run(launch_slug: str = "claude-opus-4", data_dir=DATA_DIR, plots_dir=PLOTS_DIR,
+        control: str | None = None) -> dict:
+    """`control`: optional override for the control repo, defaulting to
+    `config.DID_CONTROL_REPO` when not supplied. Exists for the admin
+    onboarding pipeline, which may pass a caller-supplied control repo (from
+    events.json's `overrides.did.control` key) instead of the registry
+    default -- every existing call site (the __main__ precompute loop,
+    tests, api/main.py) omits it and gets today's behavior unchanged.
+    """
     os.makedirs(plots_dir, exist_ok=True)
 
     launch_name = config.LAUNCHES[launch_slug]["name"]
@@ -148,7 +156,7 @@ def run(launch_slug: str = "claude-opus-4", data_dir=DATA_DIR, plots_dir=PLOTS_D
     # Align to Monday of the launch week
     launch_week = launch_date - pd.Timedelta(days=launch_date.dayofweek)
     treatment = config.EVENT_REPOS[launch_slug]
-    control   = config.DID_CONTROL_REPO
+    control   = control if control is not None else config.DID_CONTROL_REPO
 
     gh = load_github(data_dir)
     panel = build_panel(gh, treatment=treatment, control=control, launch_week=launch_week)

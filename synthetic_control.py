@@ -241,9 +241,13 @@ def _placebo_full_gap_paths(pre: pd.DataFrame, post: pd.DataFrame, fit_fn,
 
 
 def run(launch_slug: str = "gemini-3-pro",
+        data_dir=DATA_DIR,
+        plots_dir=PLOTS_DIR,
         treated: str | None = None,
         donors: list[str] | None = None,
         out_suffix: str = "") -> dict:
+    os.makedirs(plots_dir, exist_ok=True)
+
     treated = treated or config.SC_TREATED_BY_LAUNCH[launch_slug]
     donors  = donors  or config.SC_DONOR_POOLS[launch_slug]
 
@@ -255,7 +259,7 @@ def run(launch_slug: str = "gemini-3-pro",
     LAUNCH_WEEK  = LAUNCH_DATE - pd.Timedelta(days=LAUNCH_DATE.dayofweek)
 
     # -- Load & pivot ---------------------------------------------------------------
-    hn   = pd.read_csv(os.path.join(DATA_DIR, "hn.csv"), parse_dates=["week"])
+    hn   = pd.read_csv(os.path.join(data_dir, "hn.csv"), parse_dates=["week"])
     wide = hn.pivot(index="week", columns="term", values="post_count").sort_index()
     wide.columns.name = None
 
@@ -427,7 +431,7 @@ def run(launch_slug: str = "gemini-3-pro",
 
     fig.autofmt_xdate(rotation=25)
     plt.tight_layout()
-    plot_path = os.path.join(PLOTS_DIR, f"synthetic_control{out_suffix}.png")
+    plot_path = os.path.join(plots_dir, f"synthetic_control{out_suffix}.png")
     fig.savefig(plot_path, dpi=150, bbox_inches="tight")
     plt.close(fig)
     print(f"Plot saved    to {plot_path}")
@@ -495,7 +499,7 @@ def run(launch_slug: str = "gemini-3-pro",
         "primary_variant": primary_name,
     }
 
-    out = os.path.join(DATA_DIR, f"synthetic_control_results{out_suffix}.json")
+    out = os.path.join(data_dir, f"synthetic_control_results{out_suffix}.json")
     with open(out, "w") as f:
         json.dump(results, f, indent=2)
     print(f"\nResults saved to {out}")

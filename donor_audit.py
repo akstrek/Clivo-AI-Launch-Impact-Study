@@ -50,6 +50,22 @@ def audit_donor_contamination(term: str, launch_date: str | None, long_df: pd.Da
     wide = long_df.pivot(index="week", columns="term", values=value_col).sort_index()
     wide.columns.name = None
 
+    if term not in wide.columns:
+        # A registry entry can carry a `series` block (so it's a candidate
+        # in another launch's donor/covariate pool per event_selection.py's
+        # _registry_series()) before its data has actually landed in the
+        # real CSV -- e.g. a Launchpad onboarding job has just written the
+        # candidate's stub into events.json but the real collected data
+        # still lives only in that job's staging directory, not here yet.
+        # Treat "no data for this term in the frame we were given" as
+        # contaminated/unusable rather than raising -- we genuinely cannot
+        # vouch for a candidate we have no data to audit.
+        return {
+            "term": term, "launch_date": str(pd.Timestamp(launch_date).date()),
+            "skipped": True, "contaminated": True,
+            "reason": "no data for this term in the provided dataframe yet",
+        }
+
     ld = pd.Timestamp(launch_date)
     lw = ld - pd.Timedelta(days=ld.dayofweek)
 

@@ -163,92 +163,136 @@ def _load_events() -> dict:
     return raw
 
 
-# Full registry: all launch events (real + stubs) AND evergreen (no-date)
-# products, in events.json's own order. Consumed directly by
-# GET /api/events (api/main.py) and by event_selection.py.
-EVENTS = _load_events()
-
 # ---------------------------------------------------------------------------
-# Derived: launches (real launches only -- have both a `date` and a `series`
-# block; the 7 stubs have a `date` but no `series` yet and are intentionally
-# excluded here, see module docstring)
+# Derived registry state: EVENTS (full registry: all launch events -- real +
+# stubs -- AND evergreen (no-date) products, in events.json's own order,
+# consumed directly by GET /api/events (api/main.py) and by
+# event_selection.py) plus everything computed from it. Built by
+# _derive_registry() below so it can be recomputed from a fresh on-disk read
+# of events.json / data/hn.csv at any time -- see reload_events().
 # ---------------------------------------------------------------------------
 
-LAUNCHES = {
-    slug: {"name": e["name"], "date": e["date"]}
-    for slug, e in EVENTS.items()
-    if "date" in e and "series" in e
-}
+
+def _derive_registry() -> dict:
+    """Read events.json and data/hn.csv fresh from disk and compute every
+    module-level global this module derives from the registry. Called once
+    at import time (via `globals().update(_derive_registry())` below) and
+    again by the public reload_events() so a background job that appends a
+    stub entry to events.json is picked up by an already-running process
+    with no restart.
+    """
+    events = _load_events()
+
+    # Launches (real launches only -- have both a `date` and a `series`
+    # block; the 7 stubs have a `date` but no `series` yet and are
+    # intentionally excluded here, see module docstring).
+    launches = {
+        slug: {"name": e["name"], "date": e["date"]}
+        for slug, e in events.items()
+        if "date" in e and "series" in e
+    }
+
+    # DiD: treated repo per launch. Control is fixed at DID_CONTROL_REPO for
+    # all launches -- did.py's own check_parallel_trends() self-diagnoses a
+    # bad pairing and the frontend already renders that as a critical banner
+    # state, so a uniform control is safe and simpler than varying it.
+    event_repos = {
+        slug: events[slug]["series"]["github"]["repo"]
+        for slug in launches if "github" in events[slug]["series"]
+    }
+
+    # CausalImpact: treated Trends term per launch. Covariates = the other
+    # trends-source registry entries, resolved automatically at call time by
+    # causal_impact.py (unchanged) / event_selection.select_ci_covariates.
+    ci_treated_by_launch = {
+        slug: events[slug]["series"]["trends"]["term"]
+        for slug in launches if "trends" in events[slug]["series"]
+    }
+
+    # SyntheticControl: treated HN term per launch.
+    sc_treated_by_launch = {
+        slug: events[slug]["series"]["hn"]["term"]
+        for slug in launches if "hn" in events[slug]["series"]
+    }
+
+    # DiD control: today's sole EVERGREEN CANDIDATE FOR DID CONTROL
+    # SPECIFICALLY is mistralai/client-python (registry key
+    # "mistralai-client"). Note this is a narrower set than "every evergreen
+    # github-source registry entry" -- meta-llama/llama also has a github
+    # series (see events.json's "llama" entry) but is collected only for
+    # future GitHub-signal use / LightRAG corpus provenance, never as a DiD
+    # control candidate (see github_signals.py's own REPOS comment) -- so it
+    # is deliberately not considered here. event_selection.select_did_control()
+    # is the fully generic version (auto-picks among however many evergreen
+    # github candidates exist, gated on check_parallel_trends()); it isn't
+    # used for this eager derivation because with one real candidate there's
+    # no ambiguity to resolve, and because check_parallel_trends() actually
+    # FAILS for 2 of the 3 real launches against this control -- a known,
+    # already-accepted Phase 1 outcome (see config's EVENT_REPOS comment and
+    # event_selection.py's module docstring), not something to gate on here.
+    did_control_repo = events["mistralai-client"]["series"]["github"]["repo"]
+
+    # SyntheticControl donor pools per launch. Automatically selected via
+    # event_selection.select_sc_donors (own-launch contamination z-score
+    # audit, reusing donor_audit.audit_donor_contamination), honoring
+    # events.json's `overrides.synthetic_control.donors` escape hatch where
+    # present (today: gemini-3-pro only, keeping GPT-5 in its pool despite
+    # the audit flagging it -- a deliberate, already-committed Phase 1
+    # decision, see events.json). Read fresh each call since a collector may
+    # have appended new rows since the process started.
+    hn_df = pd.read_csv(DATA_DIR / "hn.csv", parse_dates=["week"])
+    sc_donor_pools = {
+        slug: event_selection.select_sc_donors(slug, events, hn_df)
+        for slug in sc_treated_by_launch
+    }
+
+    # Legacy singular defaults (module-level fallback params in did.py /
+    # synthetic_control.py / causal_impact.py, e.g.
+    # `TREATED = config.CI_TREATED`) -- point at the same launch each always
+    # defaulted to.
+    did_treated_repo = event_repos["claude-opus-4"]
+    ci_treated, ci_covariates = (
+        ci_treated_by_launch["gpt-5"],
+        [v for k, v in ci_treated_by_launch.items() if k != "gpt-5"],
+    )
+    sc_donors = sc_donor_pools["gemini-3-pro"]
+
+    return {
+        "EVENTS": events,
+        "LAUNCHES": launches,
+        "EVENT_REPOS": event_repos,
+        "CI_TREATED_BY_LAUNCH": ci_treated_by_launch,
+        "SC_TREATED_BY_LAUNCH": sc_treated_by_launch,
+        "DID_CONTROL_REPO": did_control_repo,
+        "SC_DONOR_POOLS": sc_donor_pools,
+        "DID_TREATED_REPO": did_treated_repo,
+        "CI_TREATED": ci_treated,
+        "CI_COVARIATES": ci_covariates,
+        "SC_DONORS": sc_donors,
+    }
+
+
+globals().update(_derive_registry())
 
 
 def launch_date(slug: str | None) -> str | None:
     return LAUNCHES[slug]["date"] if slug else None
 
 
-# DiD: treated repo per launch. Control is fixed at DID_CONTROL_REPO for all
-# launches -- did.py's own check_parallel_trends() self-diagnoses a bad
-# pairing and the frontend already renders that as a critical banner state,
-# so a uniform control is safe and simpler than varying it.
-EVENT_REPOS = {
-    slug: EVENTS[slug]["series"]["github"]["repo"]
-    for slug in LAUNCHES if "github" in EVENTS[slug]["series"]
-}
+def reload_events() -> dict:
+    """Re-read events.json and data/hn.csv from disk and rebind every
+    module-level global this module derives from the registry, in place.
 
-# CausalImpact: treated Trends term per launch. Covariates = the other
-# trends-source registry entries, resolved automatically at call time by
-# causal_impact.py (unchanged) / event_selection.select_ci_covariates.
-CI_TREATED_BY_LAUNCH = {
-    slug: EVENTS[slug]["series"]["trends"]["term"]
-    for slug in LAUNCHES if "trends" in EVENTS[slug]["series"]
-}
+    Call this immediately after writing to events.json and before invoking
+    did.run()/causal_impact.run()/synthetic_control.run()/
+    event_selection.select_*() for the affected slug -- those functions read
+    config.EVENTS/config.LAUNCHES/etc. at CALL time via `import config`, not
+    at their own import time, so a rebind here is visible to them
+    immediately with no process restart needed. Returns the updated EVENTS.
+    """
+    globals().update(_derive_registry())
+    return EVENTS
 
-# SyntheticControl: treated HN term per launch.
-SC_TREATED_BY_LAUNCH = {
-    slug: EVENTS[slug]["series"]["hn"]["term"]
-    for slug in LAUNCHES if "hn" in EVENTS[slug]["series"]
-}
-
-# DiD control: today's sole EVERGREEN CANDIDATE FOR DID CONTROL SPECIFICALLY
-# is mistralai/client-python (registry key "mistralai-client"). Note this is
-# a narrower set than "every evergreen github-source registry entry" --
-# meta-llama/llama also has a github series (see events.json's "llama"
-# entry) but is collected only for future GitHub-signal use / LightRAG
-# corpus provenance, never as a DiD control candidate (see
-# github_signals.py's own REPOS comment) -- so it is deliberately not
-# considered here. event_selection.select_did_control() is the fully
-# generic version (auto-picks among however many evergreen github
-# candidates exist, gated on check_parallel_trends()); it isn't used for
-# this eager derivation because with one real candidate there's no
-# ambiguity to resolve, and because check_parallel_trends() actually FAILS
-# for 2 of the 3 real launches against this control -- a known,
-# already-accepted Phase 1 outcome (see config's EVENT_REPOS comment and
-# event_selection.py's module docstring), not something to gate on here.
-DID_CONTROL_REPO = EVENTS["mistralai-client"]["series"]["github"]["repo"]
-
-# SyntheticControl donor pools per launch. Automatically selected via
-# event_selection.select_sc_donors (own-launch contamination z-score audit,
-# reusing donor_audit.audit_donor_contamination), honoring events.json's
-# `overrides.synthetic_control.donors` escape hatch where present (today:
-# gemini-3-pro only, keeping GPT-5 in its pool despite the audit flagging it
-# -- a deliberate, already-committed Phase 1 decision, see events.json).
-_hn_df = pd.read_csv(DATA_DIR / "hn.csv", parse_dates=["week"])
-SC_DONOR_POOLS = {
-    slug: event_selection.select_sc_donors(slug, EVENTS, _hn_df)
-    for slug in SC_TREATED_BY_LAUNCH
-}
-
-# ---------------------------------------------------------------------------
-# Legacy singular defaults (module-level fallback params in did.py /
-# synthetic_control.py / causal_impact.py, e.g. `TREATED = config.CI_TREATED`)
-# -- point at the same launch each always defaulted to.
-# ---------------------------------------------------------------------------
-
-DID_TREATED_REPO = EVENT_REPOS["claude-opus-4"]
-CI_TREATED, CI_COVARIATES = (
-    CI_TREATED_BY_LAUNCH["gpt-5"],
-    [v for k, v in CI_TREATED_BY_LAUNCH.items() if k != "gpt-5"],
-)
-SC_DONORS = SC_DONOR_POOLS["gemini-3-pro"]
 
 # ---------------------------------------------------------------------------
 # PRODUCTS: slug -> (source, term, launch_slug_or_None), shape matches

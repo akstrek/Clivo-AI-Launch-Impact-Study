@@ -19,7 +19,9 @@ Run:
 
 import json
 import logging
+import shutil
 import sys
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -30,6 +32,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 import config
+from api.launchpad_routes import launchpad_router
 
 logger = logging.getLogger(__name__)
 
@@ -121,6 +124,20 @@ DEFAULT_WORKSPACE = "p2_incrementality"
 # App + router
 # ---------------------------------------------------------------------------
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Launchpad job state (launchpad.JobStore._jobs) is in-memory and does
+    # NOT survive a process restart, so any data/_pending/{job_id}/ or
+    # plots/_pending/{job_id}/ staging directory still on disk from before a
+    # restart is definitionally orphaned (its owning job record is gone).
+    # collect_candidate() (launchpad.py) recreates these dirs itself via
+    # mkdir(parents=True, exist_ok=True) the next time a job needs them, so
+    # this only needs to remove them, not recreate them empty.
+    shutil.rmtree(config.DATA_DIR / "_pending", ignore_errors=True)
+    shutil.rmtree(config.PLOTS_DIR / "_pending", ignore_errors=True)
+    yield
+
+
 app = FastAPI(
     title="Clivo AI Launch Impact API",
     description=(
@@ -128,6 +145,7 @@ app = FastAPI(
         "for the AI Launch Impact Study."
     ),
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -487,3 +505,4 @@ async def rag_query(req: QueryRequest):
 # ---------------------------------------------------------------------------
 
 app.include_router(api)
+app.include_router(launchpad_router)

@@ -8,6 +8,7 @@ const DiD              = lazy(() => import('./components/pages/DiD'));
 const CausalImpact     = lazy(() => import('./components/pages/CausalImpact'));
 const SyntheticControl = lazy(() => import('./components/pages/SyntheticControl'));
 const Corpus           = lazy(() => import('./components/pages/Corpus'));
+const Launchpad         = lazy(() => import('./components/pages/Launchpad'));
 
 const PageFallback = () => (
   <div className="flex items-center justify-center min-h-screen bg-background">
@@ -46,6 +47,7 @@ export default function App() {
               <Route path="/causal-impact"    element={wrap(CausalImpact)} />
               <Route path="/synthetic-control" element={wrap(SyntheticControl)} />
               <Route path="/corpus"           element={wrap(Corpus)} />
+              <Route path="/launchpad"        element={wrap(Launchpad)} />
               <Route path="*"                 element={<NotFound />} />
             </Routes>
           </ErrorBoundary>
