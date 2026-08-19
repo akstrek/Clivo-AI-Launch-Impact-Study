@@ -5,21 +5,20 @@ FastAPI backend for the Clivo AI Launch Impact Study.
 
 Spec routes (all under /api prefix):
   GET /api/health
-  GET /api/results/did
-  GET /api/results/causal-impact
-  GET /api/results/synthetic-control
+  GET /api/results/{method}/{launch}
   GET /api/signals/{product}/{signal}
   GET /api/summary
 
 Extra routes (beyond spec):
-  GET /api/plots/{method}       -- PNG diagnostic plot
-  POST /api/query               -- LightRAG RAG query
+  GET /api/plots/{method}/{launch}   -- PNG diagnostic plot
+  POST /api/query                    -- LightRAG RAG query
 
 Run:
   venv\\Scripts\\uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
 """
 
 import json
+import logging
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,14 +29,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
+import config
+
+logger = logging.getLogger(__name__)
+
 # ---------------------------------------------------------------------------
 # Paths
 # ---------------------------------------------------------------------------
 
-BASE_DIR   = Path(__file__).resolve().parents[1]   # Clivo-AI-Launch-Impact-Study
-DATA_DIR   = BASE_DIR / "data"
-PLOTS_DIR  = BASE_DIR / "plots"
-CORPUS_DIR = BASE_DIR.parent / "lightrag-corpus"
+BASE_DIR   = config.BASE_DIR   # Clivo-AI-Launch-Impact-Study
+DATA_DIR   = config.DATA_DIR
+PLOTS_DIR  = config.PLOTS_DIR
+CORPUS_DIR = config.CORPUS_DIR
 
 _corpus = None
 if CORPUS_DIR.exists():
@@ -45,26 +48,22 @@ if CORPUS_DIR.exists():
         sys.path.insert(0, str(CORPUS_DIR))
     try:
         import corpus as _corpus  # type: ignore
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("corpus import failed: %s", exc)
+else:
+    logger.warning("CORPUS_DIR %s does not exist -- /api/query will return 503", CORPUS_DIR)
 
 # ---------------------------------------------------------------------------
 # Data registries
 # ---------------------------------------------------------------------------
 
 # slug → (data_source, term_in_csv, launch_date_or_None)
+# Derived from config.PRODUCTS (source, term, launch_slug) by resolving each
+# launch_slug to its date string via config.launch_date() -- keeps this
+# endpoint's response shape (a YYYY-MM-DD string or null) unchanged.
 PRODUCTS: dict[str, tuple[str, str, str | None]] = {
-    "anthropic-sdk":    ("github", "anthropics/anthropic-sdk-python", "2025-05-22"),
-    "mistralai-client": ("github", "mistralai/client-python",         None),
-    "chatgpt":          ("trends", "ChatGPT",   "2025-08-07"),
-    "claude-ai":        ("trends", "Claude AI", "2025-05-22"),
-    "gemini-ai":        ("trends", "Gemini AI", "2025-11-18"),
-    "gemini":           ("hn",     "Gemini",    "2025-11-18"),
-    "claude":           ("hn",     "Claude",    "2025-05-22"),
-    "gpt-5":            ("hn",     "GPT-5",     "2025-08-07"),
-    "llama":            ("hn",     "Llama",     None),
-    "mistral":          ("hn",     "Mistral",   None),
-    "deepseek":         ("hn",     "DeepSeek",  None),
+    slug: (source, term, config.launch_date(launch_slug))
+    for slug, (source, term, launch_slug) in config.PRODUCTS.items()
 }
 
 SIGNAL_SOURCES: dict[str, dict] = {
@@ -72,7 +71,7 @@ SIGNAL_SOURCES: dict[str, dict] = {
         "file":       "github.csv",
         "term_col":   "repo",
         "date_col":   "week",
-        "value_cols": ["stars_added", "forks_added"],
+        "value_cols": ["forks_added"],
         "freq":       "weekly",
     },
     "trends": {
@@ -91,18 +90,29 @@ SIGNAL_SOURCES: dict[str, dict] = {
     },
 }
 
-# Spec result slugs → JSON filenames
-RESULT_FILES: dict[str, str] = {
-    "did":               "did_results.json",
-    "causal-impact":     "causal_impact_results.json",
-    "synthetic-control": "synthetic_control_results.json",
+# Spec result slugs → per-launch JSON filename prefixes.
+# Full filename is f"{prefix}_{launch}.json" for launch in config.LAUNCHES.
+RESULT_FILE_PREFIXES: dict[str, str] = {
+    "did":               "did_results",
+    "causal-impact":     "causal_impact_results",
+    "synthetic-control": "synthetic_control_results",
 }
 
-# Plot slugs → PNG filenames (extra endpoint, not in spec)
-PLOT_FILES: dict[str, str] = {
-    "did":               "did.png",
-    "causal-impact":     "causal_impact.png",
-    "synthetic-control": "synthetic_control.png",
+# Plot slugs → per-launch PNG filename prefixes (extra endpoint, not in spec).
+# Full filename is f"{prefix}_{launch}.png" for launch in config.LAUNCHES.
+PLOT_FILE_PREFIXES: dict[str, str] = {
+    "did":               "did",
+    "causal-impact":     "causal_impact",
+    "synthetic-control": "synthetic_control",
+}
+
+# Canonical default launch per method, used only by /api/summary so its
+# output shape/content stays what it has always been (one row per method,
+# each pinned to the launch that method's headline result has always used).
+SUMMARY_DEFAULT_LAUNCH: dict[str, str] = {
+    "did":               "claude-opus-4",
+    "causal-impact":     "gpt-5",
+    "synthetic-control": "gemini-3-pro",
 }
 
 DEFAULT_WORKSPACE = "p2_incrementality"
@@ -140,27 +150,33 @@ async def health():
 
 
 # ---------------------------------------------------------------------------
-# /api/results/{method}
+# /api/results/{method}/{launch}
 # ---------------------------------------------------------------------------
 
 
-@api.get("/results/{method}", tags=["results"])
-async def get_results(method: str):
+@api.get("/results/{method}/{launch}", tags=["results"])
+async def get_results(method: str, launch: str):
     """
-    Return the full JSON output for a causal model run.
+    Return the full JSON output for a causal model run against one launch event.
 
-    Valid methods: **did** | **causal-impact** | **synthetic-control**
+    - **method**: did | causal-impact | synthetic-control
+    - **launch**: claude-opus-4 | gpt-5 | gemini-3-pro
     """
-    if method not in RESULT_FILES:
+    if method not in RESULT_FILE_PREFIXES:
         raise HTTPException(
             status_code=404,
-            detail=f"Unknown method '{method}'. Valid: {sorted(RESULT_FILES)}",
+            detail=f"Unknown method '{method}'. Valid: {sorted(RESULT_FILE_PREFIXES)}",
         )
-    path = DATA_DIR / RESULT_FILES[method]
+    if launch not in config.LAUNCHES:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown launch '{launch}'. Valid: {sorted(config.LAUNCHES)}",
+        )
+    path = DATA_DIR / f"{RESULT_FILE_PREFIXES[method]}_{launch}.json"
     if not path.exists():
         raise HTTPException(
             status_code=404,
-            detail=f"Results not found for '{method}'. Run the analysis script first.",
+            detail=f"Results not found for '{method}'/'{launch}'. Run the analysis script first.",
         )
     with open(path, encoding="utf-8") as f:
         return JSONResponse(content=json.load(f))
@@ -259,6 +275,52 @@ async def get_signals(product: str, signal: str):
 
 
 # ---------------------------------------------------------------------------
+# /api/events
+# ---------------------------------------------------------------------------
+
+# method slug -> the events.json series source it needs to be offered at all.
+EVENT_METHOD_SOURCE: dict[str, str] = {
+    "did":               "github",
+    "causal-impact":     "trends",
+    "synthetic-control":  "hn",
+}
+
+
+@api.get("/events", tags=["meta"])
+async def get_events():
+    """
+    Return every configured event in the registry (events.json) -- both the
+    real, fully-backed launches and any name+date-only stub awaiting a data
+    backfill -- with a per-method boolean availability flag.
+
+    A method is available for an event only if BOTH (a) the event has that
+    method's required series configured in events.json, AND (b) the
+    precomputed results file for that method/event actually exists on disk
+    -- so a registry entry that's been added but not yet backfilled never
+    appears as selectable.
+    """
+    events = []
+    for slug, entry in config.EVENTS.items():
+        if "date" not in entry:
+            continue  # evergreen registry product (donor/covariate/control candidate), not a launch event
+        series = entry.get("series") or {}
+        availability = {}
+        for method, source in EVENT_METHOD_SOURCE.items():
+            has_series = source in series
+            result_path = DATA_DIR / f"{RESULT_FILE_PREFIXES[method]}_{slug}.json"
+            availability[method] = bool(has_series and result_path.exists())
+        events.append({
+            "slug":         slug,
+            "name":         entry["name"],
+            "date":         entry["date"],
+            "availability": availability,
+        })
+
+    events.sort(key=lambda e: e["date"])
+    return {"n_events": len(events), "events": events}
+
+
+# ---------------------------------------------------------------------------
 # /api/summary
 # ---------------------------------------------------------------------------
 
@@ -281,15 +343,15 @@ async def get_summary():
     """
     entries = []
 
-    # DiD — GitHub Stars (Claude Opus 4)
-    did = _load_json("did_results.json")
+    # DiD — GitHub Forks (Claude Opus 4)
+    did = _load_json(f"did_results_{SUMMARY_DEFAULT_LAUNCH['did']}.json")
     if did:
         entries.append({
-            "launch":      "Claude Opus 4",
+            "launch":      config.LAUNCHES["claude-opus-4"]["name"],
             "launch_date": did["launch_date"],
             "method":      "DiD",
-            "signal":      "GitHub Stars",
-            "metric":      "stars_added/week",
+            "signal":      "GitHub Forks",
+            "metric":      "forks_added/week",
             "lift":        did["did_estimate"],
             "ci_95":       did["ci_95"],
             "p_value":     did["p_value"],
@@ -298,10 +360,10 @@ async def get_summary():
         })
 
     # CausalImpact — Google Trends (GPT-5)
-    ci = _load_json("causal_impact_results.json")
+    ci = _load_json(f"causal_impact_results_{SUMMARY_DEFAULT_LAUNCH['causal-impact']}.json")
     if ci:
         entries.append({
-            "launch":      "GPT-5",
+            "launch":      config.LAUNCHES["gpt-5"]["name"],
             "launch_date": ci["launch_date"],
             "method":      "CausalImpact (First-Diff OLS)",
             "signal":      "Google Trends interest",
@@ -311,13 +373,14 @@ async def get_summary():
             "p_value":     None,
             "significant": ci["significant"],
             "durable":     ci["durable"],
+            "model_quality_pass": ci["model_quality"]["r2_pass"],
         })
 
     # Synthetic Control — HN Posts (Gemini 3 Pro)
-    sc = _load_json("synthetic_control_results.json")
+    sc = _load_json(f"synthetic_control_results_{SUMMARY_DEFAULT_LAUNCH['synthetic-control']}.json")
     if sc:
         entries.append({
-            "launch":      "Gemini 3 Pro",
+            "launch":      config.LAUNCHES["gemini-3-pro"]["name"],
             "launch_date": sc["launch_date"],
             "method":      "Synthetic Control",
             "signal":      "HN Posts",
@@ -325,8 +388,10 @@ async def get_summary():
             "lift":        sc["mean_post_gap"],
             "ci_95":       None,
             "p_value":     sc["permutation_p"],
-            "significant": sc["top_ranked"],
+            "significant": sc.get("verdict") == "durable",
             "durable":     sc["durable"],
+            "verdict":     sc.get("verdict"),
+            "mspe_pass":   sc.get("mspe_pass"),
         })
 
     # Sort by absolute lift, largest first
@@ -349,23 +414,29 @@ async def get_summary():
 
 
 # ---------------------------------------------------------------------------
-# Extra: /api/plots/{method}  (beyond spec)
+# Extra: /api/plots/{method}/{launch}  (beyond spec)
 # ---------------------------------------------------------------------------
 
 
-@api.get("/plots/{method}", tags=["plots"])
-async def get_plot(method: str):
-    """Serve the PNG diagnostic plot for a causal model (extra endpoint, not in spec)."""
-    if method not in PLOT_FILES:
+@api.get("/plots/{method}/{launch}", tags=["plots"])
+async def get_plot(method: str, launch: str):
+    """Serve the PNG diagnostic plot for a causal model run against one launch
+    event (extra endpoint, not in spec)."""
+    if method not in PLOT_FILE_PREFIXES:
         raise HTTPException(
             status_code=404,
-            detail=f"Unknown method '{method}'. Valid: {sorted(PLOT_FILES)}",
+            detail=f"Unknown method '{method}'. Valid: {sorted(PLOT_FILE_PREFIXES)}",
         )
-    path = PLOTS_DIR / PLOT_FILES[method]
+    if launch not in config.LAUNCHES:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown launch '{launch}'. Valid: {sorted(config.LAUNCHES)}",
+        )
+    path = PLOTS_DIR / f"{PLOT_FILE_PREFIXES[method]}_{launch}.png"
     if not path.exists():
         raise HTTPException(
             status_code=404,
-            detail=f"Plot not found for '{method}'. Run the analysis script first.",
+            detail=f"Plot not found for '{method}'/'{launch}'. Run the analysis script first.",
         )
     return FileResponse(str(path), media_type="image/png")
 
