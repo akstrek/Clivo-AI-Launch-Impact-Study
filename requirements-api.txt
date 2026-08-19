@@ -11,7 +11,7 @@
 # LightRAG ingestion, Modal, and Supabase tooling used for local
 # development/data collection -- none of which api/main.py imports at
 # request-serving time. This file is the leaner alternative, verified via
-# a fresh-venv smoke test (see PLAN-config-consolidation.md Step 5).
+# a fresh-venv smoke test.
 #
 # Versions pinned to match requirements.txt exactly, as of this file's
 # creation -- keep the two in sync when bumping either.
@@ -19,7 +19,10 @@
 # requests and pytrends were added when the admin Launchpad router
 # (api/launchpad_routes.py) started mounting into this app -- it
 # transitively imports launchpad.py, which imports github_signals.py/
-# trends_signals.py/hn_signals.py.
+# trends_signals.py/hn_signals.py. python-dotenv was always required (every
+# consumer of this file imports config.py, which loads .env at import time)
+# but was missing here from the start -- a fresh venv on just this file
+# crashed on `from dotenv import load_dotenv` before this was added.
 fastapi==0.136.1
 uvicorn==0.46.0
 pandas==2.3.3
@@ -30,3 +33,4 @@ matplotlib==3.10.9
 pydantic==2.13.3
 requests==2.33.1
 pytrends==4.9.2
+python-dotenv==1.2.2

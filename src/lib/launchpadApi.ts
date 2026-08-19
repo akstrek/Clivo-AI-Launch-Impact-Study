@@ -10,9 +10,11 @@
 
 import { LaunchpadJob, LaunchpadOverrides } from '@/types';
 
-// Mirrors src/lib/api.ts's own VITE_API_URL resolution exactly (that file
-// doesn't export its API_URL constant, so this is a deliberate duplicate,
-// not a drift risk — same env var, same prod-vs-dev fallback rule): an unset
+// Launchpad is the one part of this app that still needs a live backend
+// (stateful, in-memory job state -- see launchpad.py's module docstring),
+// so it keeps its own VITE_API_URL resolution here even though src/lib/api.ts
+// dropped its equivalent entirely once results/signals/events/summary moved
+// to pre-rendered static JSON (see scripts/build_static_api.py). An unset
 // VITE_API_URL must NOT silently fall back to localhost in a production
 // build, since that can never resolve for a real visitor.
 const API_URL: string =

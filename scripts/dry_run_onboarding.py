@@ -14,11 +14,17 @@ already in events.json ({"name": "GLM-5.2", "date": "2026-06-13"}):
      events.json is back to byte-identical with its pre-test state (via
      `git diff events.json`).
   2. auto_publish=True: same flow, but lets it run through publishing ->
-     published (using the still-stubbed local _commit_to_registry). Confirms
-     the real data/ directory now has real per-launch result files. Then
-     manually cleans up (delete the new data/plots files, restore
-     events.json) so the repo is left exactly as found, aside from this
-     script and launchpad.py.
+     published. _commit_to_registry() is a REAL GitHub API commit now (not a
+     stub) -- with GITHUB_PUBLISH_TOKEN unset (the default in .env.example),
+     it fails cleanly at that step with "publishing isn't configured" and
+     the job lands in "failed" rather than actually pushing anything. If you
+     HAVE set GITHUB_PUBLISH_TOKEN/GITHUB_PUBLISH_REPO, running this pass
+     will push a real commit to that repo -- point it at a disposable
+     scratch repo, never the real portfolio repo, before running this. Local
+     result files still get confirmed and manually cleaned up (delete the
+     new data/plots files, restore events.json) so the repo is left exactly
+     as found, aside from this script and launchpad.py -- but a landed
+     GitHub commit is not something this script can undo.
 
 This makes REAL, LIVE network calls (GitHub API, HN Algolia, Google Trends)
 -- expect several minutes, especially if the Trends batch call needs a
