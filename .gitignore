@@ -11,3 +11,9 @@ __pycache__/
 !.env.example
 .vercel
 .claude/
+supabase/.temp/
+
+# Scratch/planning docs stay local only -- README.md is the one markdown
+# file that's actually part of the shipped repo (portfolio-facing).
+*.md
+!README.md
