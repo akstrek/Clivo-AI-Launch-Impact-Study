@@ -1,0 +1,88 @@
+{
+  "claude-opus-4": {
+    "name": "Claude Opus 4",
+    "date": "2025-05-22",
+    "series": {
+      "github": {"repo": "anthropics/anthropic-sdk-python"},
+      "trends": {"term": "Claude AI"},
+      "hn":     {"term": "Claude"}
+    }
+  },
+  "gpt-5": {
+    "name": "GPT-5",
+    "date": "2025-08-07",
+    "series": {
+      "github": {"repo": "openai/openai-python"},
+      "trends": {"term": "ChatGPT"},
+      "hn":     {"term": "GPT-5"}
+    }
+  },
+  "gemini-3-pro": {
+    "name": "Gemini 3 Pro",
+    "date": "2025-11-18",
+    "series": {
+      "github": {"repo": "google-gemini/generative-ai-python"},
+      "trends": {"term": "Gemini AI"},
+      "hn":     {"term": "Gemini"}
+    },
+    "overrides": {
+      "synthetic_control": {
+        "donors": ["GPT-5", "Llama", "Mistral", "DeepSeek"]
+      }
+    }
+  },
+
+  "mistralai-client": {
+    "name": "Mistral AI Client (evergreen)",
+    "series": {
+      "github": {"repo": "mistralai/client-python"}
+    }
+  },
+  "llama": {
+    "name": "Llama (evergreen)",
+    "series": {
+      "hn": {"term": "Llama"}
+    }
+  },
+  "mistral": {
+    "name": "Mistral (evergreen)",
+    "series": {
+      "hn": {"term": "Mistral"}
+    }
+  },
+  "deepseek": {
+    "name": "DeepSeek (evergreen)",
+    "series": {
+      "hn": {"term": "DeepSeek"}
+    }
+  },
+
+  "deepseek-v4-pro": {
+    "name": "DeepSeek V4 Pro",
+    "date": "2026-04-24"
+  },
+  "claude-fable-5": {
+    "name": "Claude Fable 5",
+    "date": "2026-06-09"
+  },
+  "glm-5.2": {
+    "name": "GLM-5.2",
+    "date": "2026-06-13"
+  },
+  "kimi-k3": {
+    "name": "Kimi K3",
+    "date": "2026-07-16"
+  },
+  "gpt-5.6": {
+    "name": "GPT-5.6 (Sol/Terra/Luna)",
+    "date": "2026-07-09"
+  },
+  "gemini-3.6-flash-family": {
+    "name": "Gemini 3.6 Flash family",
+    "date": "2026-07-21"
+  },
+  "claude-opus-5": {
+    "name": "Claude Opus 5",
+    "date": "2026-07-23"
+  }
+}
