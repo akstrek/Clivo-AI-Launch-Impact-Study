@@ -27,18 +27,33 @@ import json
 import os
 import sys
 
+# Windows consoles default to a codepage (e.g. cp1252) that can't encode the
+# en-dash/le-sign characters in this script's status messages, crashing on
+# the first print. Force UTF-8 stdout regardless of the host console.
+sys.stdout.reconfigure(encoding="utf-8")
+
 import pandas as pd
+
+import config
 
 # ---------------------------------------------------------------------------
 # Shared corpus path
 # ---------------------------------------------------------------------------
 
-CORPUS_DIR = os.path.join(
-    "C:\\", "Users", "amrit", "OneDrive", "Documents",
-    "AI_Projects", "lightrag-corpus",
-)
+CORPUS_DIR = str(config.CORPUS_DIR)
 if CORPUS_DIR not in sys.path:
     sys.path.insert(0, CORPUS_DIR)
+
+# This repo's own config.py already sits in sys.modules under the name
+# "config" (from the `import config` above) -- left in place, it shadows
+# the sibling lightrag-corpus repo's config/ PACKAGE (config/llm.py) that
+# corpus.py lazily imports from insert_documents() -> _build_llm_func(),
+# causing "No module named 'config.llm'; 'config' is not a package" on the
+# first insert call. Drop the cached entry so that lazy import re-resolves
+# against CORPUS_DIR (now at sys.path[0]) instead. Safe: every use of this
+# repo's config below (LAUNCH_EVENTS, etc.) already holds a direct reference
+# via the `config` name bound above, independent of the sys.modules cache.
+del sys.modules["config"]
 
 from corpus import insert_documents  # noqa: E402
 
@@ -50,23 +65,22 @@ CHECKPOINT_PATH  = os.path.join("data", "ingest_checkpoint.json")
 # Launch event metadata
 # ---------------------------------------------------------------------------
 
-LAUNCH_EVENTS = {
-    # repo / Trends term / HN term → (launch date, event label)
-    "anthropics/anthropic-sdk-python":      ("2025-05-22", "Claude Opus 4 launch"),
-    "mistralai/client-python":              (None,         None),
-    "openai/openai-python":                 ("2025-08-07", "GPT-5 launch"),
-    "google-gemini/generative-ai-python":   ("2025-11-18", "Gemini 3 Pro launch"),
-    "meta-llama/llama":                     (None,         None),
-    "ChatGPT":                              ("2025-08-07", "GPT-5 launch"),
-    "Claude AI":                            ("2025-05-22", "Claude Opus 4 launch"),
-    "Gemini AI":                            ("2025-11-18", "Gemini 3 Pro launch"),
-    "Gemini":                               ("2025-11-18", "Gemini 3 Pro launch"),
-    "Claude":                               ("2025-05-22", "Claude Opus 4 launch"),
-    "GPT-5":                                ("2025-08-07", "GPT-5 launch"),
-    "Llama":                                (None,         None),
-    "Mistral":                              (None,         None),
-    "DeepSeek":                             (None,         None),
+# repo / Trends term / HN term → (launch date, event label), derived from
+# config.LAUNCHES + config.PRODUCTS so a new launch registered in config.py
+# doesn't also need a manual edit here. Three GitHub reference repos used
+# only for cross-launch signal comparison (openai-python,
+# generative-ai-python, llama) have no product slug in config.PRODUCTS, so
+# they're listed explicitly.
+LAUNCH_EVENTS: dict[str, tuple] = {
+    "openai/openai-python":               (config.launch_date("gpt-5"),        "GPT-5 launch"),
+    "google-gemini/generative-ai-python": (config.launch_date("gemini-3-pro"), "Gemini 3 Pro launch"),
+    "meta-llama/llama":                   (None, None),
 }
+for _slug, (_source, _term, _launch_slug) in config.PRODUCTS.items():
+    _date  = config.launch_date(_launch_slug)
+    _label = f"{config.LAUNCHES[_launch_slug]['name']} launch" if _launch_slug else None
+    LAUNCH_EVENTS[_term] = (_date, _label)
+del _slug, _source, _term, _launch_slug, _date, _label
 
 
 def _week_label(week_str: str, launch_date: str | None) -> str:
@@ -96,24 +110,25 @@ def build_github_doc(repo: str, df: pd.DataFrame) -> tuple[str, str]:
     header_lines = [
         f"=== SIGNAL REPORT: GitHub Activity — {repo} ===",
         f"Analysis period : {df['week'].min()} to {df['week'].max()}",
-        f"Signal type     : weekly new stars and forks",
+        f"Signal type     : weekly new forks",
     ]
     if launch_date:
         header_lines.append(f"Key launch event: {event_label} on {launch_date}")
     header_lines += [
         "",
         f"The repository {repo} is the official SDK/client library tracked as part of "
-        f"the AI Launch Impact Study. Weekly star additions measure developer adoption "
-        f"momentum; fork additions indicate active integration activity.",
+        f"the AI Launch Impact Study. Fork additions indicate active integration "
+        f"activity. (Star tracking was dropped: GitHub restricted the stargazers "
+        f"listing endpoint to repo admins/collaborators as of 2026-06-30.)",
         "",
-        "Weekly data (week Monday | new_stars | new_forks):",
+        "Weekly data (week Monday | new_forks):",
     ]
 
     rows_text = []
     for _, row in df.iterrows():
         label = _week_label(row["week"], launch_date)
         rows_text.append(
-            f"  {label} | stars_added={row['stars_added']} | forks_added={row['forks_added']}"
+            f"  {label} | forks_added={row['forks_added']}"
         )
 
     return f"github_{repo.replace('/', '_')}", "\n".join(header_lines + rows_text)
