@@ -1,0 +1,23 @@
+# requirements-api.txt
+# ---------------------
+# Trimmed dependency set for the Railway production deploy of the FastAPI
+# backend (api/main.py) and the three causal-analysis scripts it serves
+# results from (did.py, causal_impact.py, synthetic_control.py).
+#
+# requirements.txt is a ~118-line Windows pip freeze that also covers
+# LightRAG ingestion, Modal, and Supabase tooling used for local
+# development/data collection -- none of which api/main.py imports at
+# request-serving time. Installing the full freeze on Railway only costs
+# build time/image size; this file is the leaner alternative, verified via
+# a fresh-venv smoke test (see PLAN-config-consolidation.md Step 5).
+#
+# Versions pinned to match requirements.txt exactly, as of this file's
+# creation -- keep the two in sync when bumping either.
+fastapi==0.136.1
+uvicorn==0.46.0
+pandas==2.3.3
+numpy==2.4.4
+statsmodels==0.14.6
+scipy==1.17.1
+matplotlib==3.10.9
+pydantic==2.13.3
