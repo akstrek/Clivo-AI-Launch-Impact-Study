@@ -4,20 +4,29 @@ data_check.py
 Validates all three signal CSVs before running causal analysis.
 Checks: file presence, columns, required series, launch-window coverage,
 no gaps larger than expected frequency, no negative sentinel values.
+
+Multi-event switcher: each method (DiD / CausalImpact / SyntheticControl) now
+runs against all 3 launches in config.LAUNCHES (9 combos total), using each
+method's per-launch treated series (config.EVENT_REPOS / CI_TREATED_BY_LAUNCH
+/ SC_TREATED_BY_LAUNCH) and that launch's own date as the event window anchor.
 """
 
 import os
 import sys
 import pandas as pd
 
-DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
+# Windows consoles default to a codepage (e.g. cp1252) that can't encode the
+# box-drawing/en-dash characters below, crashing on the first section header.
+# Force UTF-8 stdout regardless of the host console.
+sys.stdout.reconfigure(encoding="utf-8")
 
-# Launch dates (confirmed in project spec)
-LAUNCH = {
-    "claude_opus4": pd.Timestamp("2025-05-22"),   # DiD
-    "gpt5":         pd.Timestamp("2025-08-07"),   # CausalImpact (monthly trends)
-    "gemini3pro":   pd.Timestamp("2025-11-18"),   # Synthetic Control
-}
+import config
+
+DATA_DIR = str(config.DATA_DIR)
+
+# Launch dates for all 3 events (single source of truth: config.LAUNCHES).
+# Each method now runs against every launch in this dict (9 combos total).
+LAUNCH_DATES = {slug: pd.Timestamp(info["date"]) for slug, info in config.LAUNCHES.items()}
 
 passed = 0
 failed = 0
@@ -92,7 +101,7 @@ def check_no_negatives(df, cols, label):
 
 
 # ─── 1. github.csv ─────────────────────────────────────────────────────────────
-section("1 / 3  github.csv  —  DiD (GitHub Stars)")
+section("1 / 4  github.csv  —  DiD (GitHub Forks)  —  3 launches")
 
 gh_path = os.path.join(DATA_DIR, "github.csv")
 if not os.path.exists(gh_path):
@@ -102,26 +111,30 @@ if not os.path.exists(gh_path):
 
 gh = pd.read_csv(gh_path, parse_dates=["week"])
 ok(f"loaded {len(gh):,} rows, {gh['repo'].nunique()} repos")
-check_columns(gh, ["week", "repo", "stars_added", "forks_added"], "github.csv")
-check_series(gh["repo"].unique(), [
-    "anthropics/anthropic-sdk-python",
-    "mistralai/client-python",
-], "DiD")
+check_columns(gh, ["week", "repo", "forks_added"], "github.csv")
 
-for repo in ["anthropics/anthropic-sdk-python", "mistralai/client-python"]:
-    sub = gh[gh["repo"] == repo]["week"]
-    check_window(sub, LAUNCH["claude_opus4"], pre=12, post=12, unit="weeks", label=repo)
-    check_gaps(sub, max_gap_days=10, label=repo)
+# Required series = every launch's treated repo (config.EVENT_REPOS) plus the
+# fixed control repo used for all 3 launches.
+did_required_repos = sorted(set(config.EVENT_REPOS.values()) | {config.DID_CONTROL_REPO})
+check_series(gh["repo"].unique(), did_required_repos, "DiD")
 
-check_no_negatives(gh, ["stars_added", "forks_added"], "github.csv")
+for launch_slug, launch_date in LAUNCH_DATES.items():
+    treated_repo = config.EVENT_REPOS[launch_slug]
+    print(f"\n  -- {launch_slug} (treated={treated_repo}, control={config.DID_CONTROL_REPO}) --")
+    for repo in [treated_repo, config.DID_CONTROL_REPO]:
+        sub = gh[gh["repo"] == repo]["week"]
+        check_window(sub, launch_date, pre=12, post=12, unit="weeks", label=f"{launch_slug}/{repo}")
+        check_gaps(sub, max_gap_days=10, label=f"{launch_slug}/{repo}")
 
-print("\n  stars_added summary by repo:")
-print(gh.groupby("repo")["stars_added"].describe(percentiles=[]).round(1)
+check_no_negatives(gh, ["forks_added"], "github.csv")
+
+print("\n  forks_added summary by repo:")
+print(gh.groupby("repo")["forks_added"].describe(percentiles=[]).round(1)
         .drop(columns="count").to_string())
 
 
 # ─── 2. trends.csv ─────────────────────────────────────────────────────────────
-section("2 / 3  trends.csv  —  CausalImpact (Google Trends, monthly)")
+section("2 / 4  trends.csv  —  CausalImpact (Google Trends, monthly)  —  3 launches")
 
 tr_path = os.path.join(DATA_DIR, "trends.csv")
 if not os.path.exists(tr_path):
@@ -131,13 +144,20 @@ if not os.path.exists(tr_path):
 tr = pd.read_csv(tr_path, parse_dates=["week"])
 ok(f"loaded {len(tr):,} rows, {tr['term'].nunique()} terms")
 check_columns(tr, ["week", "term", "interest"], "trends.csv")
-check_series(tr["term"].unique(), ["ChatGPT", "Claude AI", "Gemini AI"], "CausalImpact")
 
-# Trends data is monthly; check 3 months pre/post (≈12 weeks)
-for term in ["ChatGPT", "Claude AI", "Gemini AI"]:
-    sub = tr[tr["term"] == term]["week"]
-    check_window(sub, LAUNCH["gpt5"], pre=3, post=3, unit="months", label=term)
-    check_gaps(sub, max_gap_days=35, label=term)
+ci_terms = sorted(config.CI_TREATED_BY_LAUNCH.values())  # {ChatGPT, Claude AI, Gemini AI}
+check_series(tr["term"].unique(), ci_terms, "CausalImpact")
+
+# Trends data is monthly; check 3 months pre/post (≈12 weeks) for the treated
+# term + its covariates (the other 2 terms), evaluated against EACH launch's
+# own date -- covariates share the same pre/post window as the treated series.
+for launch_slug, launch_date in LAUNCH_DATES.items():
+    treated_term = config.CI_TREATED_BY_LAUNCH[launch_slug]
+    print(f"\n  -- {launch_slug} (treated={treated_term}) --")
+    for term in ci_terms:
+        sub = tr[tr["term"] == term]["week"]
+        check_window(sub, launch_date, pre=3, post=3, unit="months", label=f"{launch_slug}/{term}")
+        check_gaps(sub, max_gap_days=35, label=f"{launch_slug}/{term}")
 
 check_no_negatives(tr, ["interest"], "trends.csv")
 
@@ -147,7 +167,7 @@ print(tr.groupby("term")["interest"].describe(percentiles=[]).round(1)
 
 
 # ─── 3. hn.csv ─────────────────────────────────────────────────────────────────
-section("3 / 3  hn.csv  —  Synthetic Control (HN Post Counts)")
+section("3 / 4  hn.csv  —  Synthetic Control (HN Post Counts)  —  3 launches")
 
 hn_path = os.path.join(DATA_DIR, "hn.csv")
 if not os.path.exists(hn_path):
@@ -157,20 +177,56 @@ if not os.path.exists(hn_path):
 hn = pd.read_csv(hn_path, parse_dates=["week"])
 ok(f"loaded {len(hn):,} rows, {hn['term'].nunique()} terms")
 check_columns(hn, ["week", "term", "post_count"], "hn.csv")
-check_series(hn["term"].unique(), [
-    "Gemini", "Claude", "GPT-5", "Llama", "Mistral", "DeepSeek"
-], "Synthetic Control")
 
-for term in ["Gemini", "Claude", "GPT-5", "Llama", "Mistral", "DeepSeek"]:
-    sub = hn[hn["term"] == term]["week"]
-    check_window(sub, LAUNCH["gemini3pro"], pre=12, post=12, unit="weeks", label=term)
-    check_gaps(sub, max_gap_days=10, label=term)
+# Required series = every launch's treated term plus every launch's donor pool.
+sc_required_terms = sorted(
+    set(config.SC_TREATED_BY_LAUNCH.values())
+    | {donor for pool in config.SC_DONOR_POOLS.values() for donor in pool}
+)
+check_series(hn["term"].unique(), sc_required_terms, "Synthetic Control")
+
+for launch_slug, launch_date in LAUNCH_DATES.items():
+    treated_term = config.SC_TREATED_BY_LAUNCH[launch_slug]
+    donor_pool   = config.SC_DONOR_POOLS[launch_slug]
+    print(f"\n  -- {launch_slug} (treated={treated_term}, donors={donor_pool}) --")
+    for term in [treated_term] + donor_pool:
+        sub = hn[hn["term"] == term]["week"]
+        check_window(sub, launch_date, pre=12, post=12, unit="weeks", label=f"{launch_slug}/{term}")
+        check_gaps(sub, max_gap_days=10, label=f"{launch_slug}/{term}")
 
 check_no_negatives(hn, ["post_count"], "hn.csv")
 
 print("\n  post_count summary by term:")
 print(hn.groupby("term")["post_count"].describe(percentiles=[]).round(1)
         .drop(columns="count").to_string())
+
+
+# ─── 4. events.json registry stubs ─────────────────────────────────────────────
+section("4 / 4  events.json  —  registry stubs (no series data yet)")
+
+# config.LAUNCHES (used for every check above) is derived from events.json but
+# intentionally excludes any registry entry without a `series` block -- so the
+# 3 checks above never touch the 7 name+date-only stub launches (Phase 2
+# backfill list) and can't error on their missing data. Confirm that
+# explicitly here: every registry entry with a `date` but no `series` is a
+# stub, contributes nothing to any of the 3 CSVs' required-series checks
+# above, and is exactly accounted for (not silently dropped, not silently
+# promoted into LAUNCHES).
+stub_events = {slug: e for slug, e in config.EVENTS.items() if "date" in e and "series" not in e}
+if len(stub_events) == 0:
+    fail("expected at least one name+date-only stub launch in events.json, found none")
+else:
+    ok(f"{len(stub_events)} stub launch(es) found in events.json, correctly excluded from config.LAUNCHES: "
+       f"{sorted(stub_events)}")
+
+for slug in stub_events:
+    if slug in config.LAUNCHES:
+        fail(f"events.json stub '{slug}' has no series but was still promoted into config.LAUNCHES")
+    else:
+        ok(f"'{slug}': not in config.LAUNCHES (no series data yet) — correctly skipped by checks 1-3 above")
+
+evergreen_events = {slug: e for slug, e in config.EVENTS.items() if "date" not in e}
+ok(f"{len(evergreen_events)} evergreen (no-date) registry product(s): {sorted(evergreen_events)}")
 
 
 # ─── Summary ────────────────────────────────────────────────────────────────────
